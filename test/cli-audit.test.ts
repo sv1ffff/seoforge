@@ -258,3 +258,79 @@ describe('init command', () => {
     expect(await readFile(join(dir, 'nested', 'seo.config.mjs'), 'utf8')).toContain('export default {');
   });
 });
+
+describe('baseline, badge and regression flags', () => {
+  let server: Server;
+  let base: string;
+
+  beforeAll(async () => {
+    server = createServer((_request, response) => {
+      response.writeHead(200, { 'content-type': 'text/html' });
+      response.end(
+        '<!doctype html><html lang="en"><head><title>Baseline page for the audit</title><meta name="description" content="A page the baseline tests audit."><link rel="canonical" href="https://baseline.example/"></head><body><h1>Baseline</h1><p>Some words so the page is not thin.</p></body></html>',
+      );
+    });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  });
+
+  afterAll(async () => {
+    await new Promise<void>((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));
+  });
+
+  it('saves a baseline and compares the next run against it', async () => {
+    const dir = await tempDir();
+    const io = collector();
+    const first = await runCli(['audit', base, '--save-baseline', 'baseline.json', '--max-pages', '2', '--quiet'], io, { cwd: dir });
+    expect(first).toBe(0);
+    const saved = JSON.parse(await readFile(join(dir, 'baseline.json'), 'utf8'));
+    expect(saved.score.total).toBeGreaterThanOrEqual(0);
+
+    const second = await runCli(['audit', base, '--baseline', 'baseline.json', '--max-pages', '2'], io, { cwd: dir });
+    expect(second).toBe(0);
+    expect(io.out.join('\n')).toContain('Regression: no');
+  });
+
+  it('writes an svg badge', async () => {
+    const dir = await tempDir();
+    const io = collector();
+    const code = await runCli(['audit', base, '--badge', 'badge.svg', '--max-pages', '1'], io, { cwd: dir });
+    expect(code).toBe(0);
+    const svg = await readFile(join(dir, 'badge.svg'), 'utf8');
+    expect(svg.startsWith('<svg')).toBe(true);
+    expect(svg).toContain('/100');
+  });
+
+  it('fails on a regression when asked', async () => {
+    const dir = await tempDir();
+    const io = collector();
+    await runCli(['audit', base, '--save-baseline', 'baseline.json', '--max-pages', '2', '--quiet'], io, { cwd: dir });
+
+    const baselinePath = join(dir, 'baseline.json');
+    const baseline = JSON.parse(await readFile(baselinePath, 'utf8'));
+    baseline.score.total = 100;
+    baseline.issues = [];
+    await writeFile(baselinePath, JSON.stringify(baseline), 'utf8');
+
+    const code = await runCli(['audit', base, '--baseline', 'baseline.json', '--fail-on-regression', '--max-pages', '2'], io, { cwd: dir });
+    expect(code).toBe(1);
+    expect(io.err.join('\n')).toContain('regressed');
+  });
+
+  it('stops when the baseline cannot be read', async () => {
+    const dir = await tempDir();
+    const io = collector();
+    const code = await runCli(['audit', base, '--baseline', 'missing.json'], io, { cwd: dir });
+    expect(code).toBe(2);
+    expect(io.err.join('\n')).toContain('could not read the baseline');
+  });
+
+  it('keeps quiet about the comparison when asked', async () => {
+    const dir = await tempDir();
+    const io = collector();
+    await runCli(['audit', base, '--save-baseline', 'baseline.json', '--max-pages', '1', '--quiet'], io, { cwd: dir });
+    const code = await runCli(['audit', base, '--baseline', 'baseline.json', '--max-pages', '1', '--quiet'], io, { cwd: dir });
+    expect(code).toBe(0);
+    expect(io.out.join('\n')).not.toContain('Regression');
+  });
+});

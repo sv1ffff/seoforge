@@ -1,4 +1,4 @@
-import { access, writeFile, mkdir } from 'node:fs/promises';
+import { access, readFile, writeFile, mkdir } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
@@ -8,7 +8,9 @@ import { buildSeo } from './build.js';
 import { checkPage, fetchPage, formatReport, type CheckOptions, type PageCheck } from './check.js';
 import { auditSite } from './audit/index.js';
 import { auditToHtml, auditToMarkdown, formatAudit } from './audit/report.js';
-import type { AuditOptions } from './audit/types.js';
+import { compareAudits, formatComparison } from './audit/compare.js';
+import { scoreBadge } from './badge.js';
+import type { AuditOptions, AuditReport } from './audit/types.js';
 
 const USAGE = `seoforge <command> [options]
 
@@ -20,8 +22,10 @@ Commands:
   check <url> [--json] [--no-site-files] [--timeout <ms>]
       Fetch a live page and report canonical, hreflang, JSON-LD, robots and llms.txt problems.
 
-  audit <url> [--max-pages <n>] [--concurrency <n>] [--min-score <n>] [--json] [--markdown <file>] [--html <file>]
+  audit <url> [--max-pages <n>] [--concurrency <n>] [--min-score <n>] [--json] [--markdown <file>]
+        [--html <file>] [--badge <file>] [--baseline <file>] [--save-baseline <file>] [--fail-on-regression]
       Crawl a site, score six areas out of 100, and list every problem with a fix.
+      --baseline compares against an earlier report; --fail-on-regression exits 1 when it got worse.
 
   init [--url <url>] [--out <file>] [--force]
       Write a starter seo.config.mjs, filled in from a live page when you give a URL.
@@ -120,6 +124,10 @@ async function runAudit(args: string[], io: CliIo, options: CliOptions): Promise
       'min-score': { type: 'string' },
       markdown: { type: 'string' },
       html: { type: 'string' },
+      badge: { type: 'string' },
+      baseline: { type: 'string' },
+      'save-baseline': { type: 'string' },
+      'fail-on-regression': { type: 'boolean', default: false },
       'no-site-files': { type: 'boolean', default: false },
       quiet: { type: 'boolean', short: 'q', default: false },
     },
@@ -155,12 +163,37 @@ async function runAudit(args: string[], io: CliIo, options: CliOptions): Promise
   const reports: Array<[string | undefined, string]> = [
     [parsed.values.markdown, auditToMarkdown(report)],
     [parsed.values.html, auditToHtml(report)],
+    [parsed.values.badge, scoreBadge(report)],
   ];
   for (const [name, body] of reports) {
     if (!name) continue;
     const file = resolve(options.cwd ?? process.cwd(), name);
     await writeFile(file, body, 'utf8');
     if (!parsed.values.quiet && !parsed.values.json) io.stdout(`\nwrote ${file}`);
+  }
+
+  if (parsed.values['save-baseline']) {
+    const file = resolve(options.cwd ?? process.cwd(), parsed.values['save-baseline']);
+    await writeFile(file, `${JSON.stringify(report, null, 2)}\n`, 'utf8');
+    if (!parsed.values.quiet && !parsed.values.json) io.stdout(`\nwrote ${file}`);
+  }
+
+  if (parsed.values.baseline) {
+    const file = resolve(options.cwd ?? process.cwd(), parsed.values.baseline);
+    let previous: AuditReport;
+    try {
+      previous = JSON.parse(await readFile(file, 'utf8')) as AuditReport;
+    } catch (error) {
+      io.stderr(`seoforge: could not read the baseline at ${file} (${errorMessage(error)}).`);
+      return 2;
+    }
+
+    const comparison = compareAudits(previous, report);
+    if (!parsed.values.quiet) io.stdout(`\n${formatComparison(comparison)}`);
+    if (parsed.values['fail-on-regression'] && comparison.regressed) {
+      io.stderr(`seoforge: the score regressed from ${comparison.score.before} to ${comparison.score.after}.`);
+      return 1;
+    }
   }
 
   const minScore = Number(parsed.values['min-score']);
