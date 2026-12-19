@@ -6,6 +6,7 @@ import { buildHead } from './head.js';
 import { jsonLdGraph, serializeJsonLd } from './jsonld/graph.js';
 import { organization, webSite } from './jsonld/schema.js';
 import { validateSeo } from './validate.js';
+import { validateJsonLd } from './jsonld/validate.js';
 import { resolveUrl } from './url.js';
 
 /** Strips the trailing slash so joins behave predictably. */
@@ -108,6 +109,10 @@ export function buildSeo(options: BuildSeoOptions): SeoArtifacts {
 
   if (options.validate !== false) {
     artifacts.issues = validateSeo({ site, routes, artifacts, jsonLd: jsonLd || undefined });
+  }
+
+  if (options.jsonLdChecks) {
+    artifacts.issues = [...artifacts.issues, ...validateJsonLd(graph ?? [])];
   }
 
   return artifacts;

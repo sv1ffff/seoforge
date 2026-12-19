@@ -245,6 +245,8 @@ export interface BuildSeoOptions {
   sitemap?: Omit<SitemapOptions, 'siteUrl' | 'routes'>;
   /** Run the built-in checks. Default true. */
   validate?: boolean;
+  /** Also check the JSON-LD graph against the properties each type expects. Default false. */
+  jsonLdChecks?: boolean;
 }
 
 export type JsonLdNode = { '@type': string | string[]; '@id'?: string } & Record<string, unknown>;

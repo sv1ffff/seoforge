@@ -117,6 +117,13 @@ export {
 } from './jsonld/index.js';
 
 export { validateSeo, isClean, formatIssues, type ValidationInput } from './validate.js';
+export { validateJsonLd, type JsonLdValidationOptions } from './jsonld/validate.js';
+export {
+  hreflangMatrix,
+  localizedRoutes,
+  type HreflangMatrixOptions,
+  type LocalizedRoutesOptions,
+} from './hreflang.js';
 
 export { auditSite, AUDIT_USER_AGENT } from './audit/index.js';
 export { auditToMarkdown, formatAudit } from './audit/report.js';
