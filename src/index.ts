@@ -136,6 +136,7 @@ export {
 } from './og/index.js';
 export { lintHtml, formatLint, type LintOptions } from './lint.js';
 export { explainRule, formatRule, listRules, type RuleDoc } from './catalog.js';
+export { monitorReport, pageReport, renderMonitorHtml, type DevMonitorReport, type DevPageReport } from './monitor.js';
 export {
   detectMigrationSource,
   migrateConfig,
