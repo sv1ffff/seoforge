@@ -1,5 +1,10 @@
 # seoforge
 
+## 0.5.1
+
+- **A redirected root is one page, not two.** The crawl used to record a page at the URL it was linked from, so a site whose root redirects (`/` to `/ar`, common on multilingual and RTL sites) got the same document recorded twice. That invented a `DUPLICATE_TITLE` and a `DUPLICATE_DESCRIPTION` for the site's own home page, and a `SITEMAP_MISSING_URLS` finding for a URL that was in the sitemap. Page identity is now the URL the page ended up at: a document reached twice is recorded once, and the duplicate, sitemap and internal-link checks all compare against that final URL.
+- **Tests.** 832 tests, 100% statement, branch, function and line coverage across `src`. A crawl test serves a site whose root 302s to a language path and holds the three findings above to zero, while still reporting a page that is genuinely missing from the sitemap.
+
 ## 0.5.0
 
 - **Search Console.** `createSearchConsoleClient({ clientId, clientSecret, refreshToken })` reads your own Search Console property: `query()` for the Search Analytics rows, `inspect()` for what Google knows about one URL, and `listSitemaps()`/`submitSitemap()`. `findOpportunities(rows)` names the queries sitting just off page one and the ones ranking well that nobody clicks. `npx seoforge gsc --property https://example.com/` prints the same thing in a terminal. No credentials ship with the package: you create the OAuth client in your own Google Cloud project and keep the refresh token in an environment variable.

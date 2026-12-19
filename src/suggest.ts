@@ -43,8 +43,11 @@ export function suggestInternalLinks(report: AuditReport, options: SuggestOption
 
   for (const page of pages) {
     const linked = new Set(page.linkedUrls.map(path));
+    // A page reached through a redirect has two URLs: the one linked to and the
+    // one it ends at. Neither of them is a page it should link to.
+    const self = new Set([page.url, page.finalUrl].map(path));
     const scored = pages
-      .filter((candidate) => candidate.url !== page.url && !linked.has(path(candidate.url)))
+      .filter((candidate) => !self.has(path(candidate.url)) && !self.has(path(candidate.finalUrl)) && !linked.has(path(candidate.url)))
       .map((candidate) => {
         const shared = page.keywords.filter((word) => candidate.keywords.includes(word));
         return { candidate, shared, score: shared.length };

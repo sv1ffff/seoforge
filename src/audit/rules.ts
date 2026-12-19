@@ -465,7 +465,7 @@ export function evaluateSite(pages: PageAudit[], context: SiteContext): AuditIss
 
   if (context.sitemapUrls.length > 0) {
     const listed = new Set(context.sitemapUrls.map(normalise));
-    const missing = okPages.filter((page) => !listed.has(normalise(page.finalUrl))).map((page) => page.url);
+    const missing = okPages.filter((page) => !listed.has(normalise(page.finalUrl))).map((page) => page.finalUrl);
     if (missing.length > 0) {
       issues.push(
         makeIssue(
@@ -516,7 +516,7 @@ export function evaluateSite(pages: PageAudit[], context: SiteContext): AuditIss
         'warning',
         `${duplicateTitles.length} title(s) are used on more than one page.`,
         'Give every page a unique title. Duplicate titles make pages compete with each other.',
-        duplicateTitles.flatMap(([, group]) => group.map((page) => page.url)),
+        duplicateTitles.flatMap(([, group]) => group.map((page) => page.finalUrl)),
       ),
     );
   }
@@ -533,7 +533,7 @@ export function evaluateSite(pages: PageAudit[], context: SiteContext): AuditIss
         'info',
         `${duplicateDescriptions.length} meta description(s) are reused across pages.`,
         'Write a description for each page. Reused ones read as boilerplate in results.',
-        duplicateDescriptions.flatMap(([, group]) => group.map((page) => page.url)),
+        duplicateDescriptions.flatMap(([, group]) => group.map((page) => page.finalUrl)),
       ),
     );
   }

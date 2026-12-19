@@ -323,3 +323,100 @@ describe('auditSite against a local site', () => {
     expect(report.site.url).toBe('https://bare.example');
   });
 });
+
+describe('a site whose root redirects to a language path', () => {
+  let server: Server;
+  let origin = '';
+
+  const page = (title: string, path: string, description: string) => `<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <title>${title}</title>
+  <meta name="description" content="${description}" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta property="og:title" content="${title}" />
+  <meta property="og:image" content="${origin}/og.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="canonical" href="${origin}${path}" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Article","@id":"${origin}${path}#article"}]}</script>
+</head>
+<body>
+  <main>
+    <h1>${title}</h1>
+    <p>${'عطور أصلية تُشحن في نفس اليوم من القاهرة. '.repeat(30)}</p>
+    <a href="/ar/men">Men</a>
+  </main>
+</body>
+</html>`;
+
+  beforeAll(async () => {
+    server = createServer((request, response) => {
+      const url = request.url ?? '/';
+      if (url === '/') {
+        response.writeHead(302, { location: '/ar' });
+        response.end();
+        return;
+      }
+      if (url === '/robots.txt') {
+        response.writeHead(200, { 'content-type': 'text/plain' });
+        response.end(`User-agent: *\nAllow: /\nSitemap: ${origin}/sitemap.xml\n`);
+        return;
+      }
+      if (url === '/sitemap.xml') {
+        response.writeHead(200, { 'content-type': 'application/xml' });
+        response.end(`<?xml version="1.0"?><urlset><url><loc>${origin}/ar</loc></url><url><loc>${origin}/ar/men</loc></url></urlset>`);
+        return;
+      }
+      if (url === '/ar') {
+        response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+        response.end(page('رونق | عطور أصلية', '/ar', 'متجر رونق للعطور: عطور أصلية تُشحن في نفس اليوم من القاهرة.'));
+        return;
+      }
+      if (url === '/ar/new') {
+        response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+        response.end(page('عطر جديد | رونق', '/ar/new', 'عطر جديد وصل هذا الأسبوع بكمية محدودة.'));
+        return;
+      }
+      if (url === '/ar/men') {
+        response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+        response.end(page('عطور رجالية | رونق', '/ar/men', 'عطور رجالية شرقية وفرنسية، مع وصف لكل عطر وطريقة استخدامه.'));
+        return;
+      }
+      response.writeHead(404, { 'content-type': 'text/html' });
+      response.end('<title>Not found</title>');
+    });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  });
+
+  afterAll(async () => {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  });
+
+  it('records the document once, at the URL it ended up at', async () => {
+    const report = await auditSite(`${origin}/`, { maxPages: 10 });
+
+    expect(report.pages).toHaveLength(2);
+    expect(report.pages.map((entry) => entry.finalUrl).sort()).toEqual([`${origin}/ar`, `${origin}/ar/men`]);
+    expect(report.pages.every((entry) => entry.status === 200)).toBe(true);
+  });
+
+  it('does not invent a duplicate title for a redirected root', async () => {
+    const report = await auditSite(`${origin}/`, { maxPages: 10 });
+    const codes = report.issues.map((issue) => issue.code);
+    expect(codes).not.toContain('DUPLICATE_TITLE');
+    expect(codes).not.toContain('DUPLICATE_DESCRIPTION');
+  });
+
+  it('does not invent a sitemap finding for a redirected root', async () => {
+    const report = await auditSite(`${origin}/`, { maxPages: 10 });
+    expect(report.issues.map((issue) => issue.code)).not.toContain('SITEMAP_MISSING_URLS');
+    expect(report.sitemap?.urlCount).toBe(2);
+  });
+
+  it('still reports a page that is genuinely missing from the sitemap', async () => {
+    const report = await auditSite(`${origin}/ar`, { maxPages: 10, extraUrls: [`${origin}/ar/new`] });
+    const missing = report.issues.find((issue) => issue.code === 'SITEMAP_MISSING_URLS');
+    expect(missing?.pages).toEqual([`${origin}/ar/new`]);
+  });
+});

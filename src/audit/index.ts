@@ -234,6 +234,10 @@ export async function auditSite(input: string, options: AuditOptions = {}): Prom
 
   const pages: PageAudit[] = [];
   const seen = new Set<string>();
+  // Documents already recorded, keyed by the URL they ended up at. A site whose
+  // root redirects to a language path would otherwise be recorded twice, and one
+  // document counted twice invents a duplicate title and a missing sitemap URL.
+  const recorded = new Set<string>();
   const externalReferrers = new Map<string, string>();
   const queue: Array<{ url: string; depth: number }> = [{ url: seed, depth: 0 }];
   for (const extra of options.extraUrls ?? []) queue.push({ url: new URL(extra, seed).toString(), depth: 0 });
@@ -305,6 +309,14 @@ export async function auditSite(input: string, options: AuditOptions = {}): Prom
       }
 
       const { item, url, result, document } = entry;
+
+      const identity = normalise(result.finalUrl);
+      if (recorded.has(identity)) {
+        seen.add(identity);
+        continue;
+      }
+      recorded.add(identity);
+      seen.add(identity);
 
       const built = buildPage(url, item.depth, result, document);
       const extra = runPlugins(options.plugins, { page: built });
