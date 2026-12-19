@@ -1,6 +1,6 @@
 {
   "name": "seoforge",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Sitemaps, robots.txt, llms.txt, JSON-LD, feeds, Open Graph cards and head tags from one typed config, plus a CLI that audits a live site, compares it between deploys and submits changes to IndexNow. Framework agnostic, zero runtime dependencies.",
   "keywords": [
     "seo",

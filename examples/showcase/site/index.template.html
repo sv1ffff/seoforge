@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>seoforge: sitemaps, robots, JSON-LD and a live-site audit</title>
+<meta name="description" content="One typed config writes your sitemap, robots.txt, llms.txt, JSON-LD, feeds and Open Graph cards. One command audits the live site and tells you what to fix.">
+<link rel="canonical" href="https://seoforge.saiff.cyou/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="seoforge">
+<meta property="og:title" content="seoforge: everything a crawler reads, from one config">
+<meta property="og:description" content="Sitemap, robots.txt, llms.txt, JSON-LD, feeds and Open Graph cards from one typed config, plus a CLI that audits the live site.">
+<meta property="og:url" content="https://seoforge.saiff.cyou/">
+<meta property="og:image" content="https://seoforge.saiff.cyou/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="seoforge: everything a crawler reads, from one config">
+<meta name="twitter:description" content="Sitemap, robots.txt, llms.txt, JSON-LD and Open Graph cards from one typed config, plus a live-site audit.">
+<meta name="twitter:image" content="https://seoforge.saiff.cyou/og.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/styles.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "name": "seoforge",
+      "applicationCategory": "DeveloperApplication",
+      "operatingSystem": "Node 18.17+, edge runtimes, browsers",
+      "softwareVersion": "0.4.0",
+      "description": "Sitemaps, robots.txt, llms.txt, JSON-LD, feeds and Open Graph cards from one typed config, plus a CLI that audits a live site.",
+      "url": "https://seoforge.saiff.cyou/",
+      "codeRepository": "https://github.com/sv1ffff/seoforge",
+      "license": "https://opensource.org/license/mit",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+      "author": { "@type": "Person", "name": "Saif Fikry", "url": "https://github.com/sv1ffff" }
+    },
+    {
+      "@type": "WebSite",
+      "name": "seoforge",
+      "url": "https://seoforge.saiff.cyou/",
+      "inLanguage": "en"
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Do I need a framework to use it?",
+          "acceptedAnswer": { "@type": "Answer", "text": "No. Every builder returns a string, so it works in a plain Node build script. Adapters ship for Next.js, Vite, Astro and Nuxt, and createSeoHandlers() returns route handlers for anything else." }
+        },
+        {
+          "@type": "Question",
+          "name": "What does the audit score mean?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Six areas add up to 100. Each finding costs points by severity, scaled by how much of the site it affects, and no area can go below zero. One error on every page costs more than the same error on one page of fifty." }
+        },
+        {
+          "@type": "Question",
+          "name": "Does it run in edge runtimes and in the browser?",
+          "acceptedAnswer": { "@type": "Answer", "text": "The core entry has no Node imports. The audit box on this page runs in your browser, in a Cloudflare Pages deployment, on the same code the CLI uses." }
+        },
+        {
+          "@type": "Question",
+          "name": "What does it do in CI?",
+          "acceptedAnswer": { "@type": "Answer", "text": "The GitHub Action audits the deployed site, compares it to a saved baseline, writes a Markdown and an HTML report, and fails the job when the score drops." }
+        },
+        {
+          "@type": "Question",
+          "name": "Does it send anything anywhere?",
+          "acceptedAnswer": { "@type": "Answer", "text": "No telemetry. The only network requests seoforge makes are the ones a command asks for: an audit, or an IndexNow submission." }
+        }
+      ]
+    }
+  ]
+}
+</script>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap top-inner">
+    <a class="brand" href="/"><span class="brand-mark">▚</span> seoforge</a>
+    <nav class="top-nav">
+      <a href="#audit">Audit</a>
+      <a href="#checks">Checks</a>
+      <a href="#build">Build</a>
+      <a href="#install">Install</a>
+      <a href="https://github.com/sv1ffff/seoforge">GitHub</a>
+      <a href="https://www.npmjs.com/package/seoforge">npm</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+<section class="hero wrap">
+  <p class="eyebrow">v0.4.0 · MIT · zero runtime dependencies</p>
+  <h1>Everything a crawler reads,<br>from one config.</h1>
+  <p class="lede">
+    seoforge writes your sitemap, robots.txt, llms.txt, JSON-LD, feeds and Open Graph cards
+    from one typed description of your site. Then it audits the live site, scores it out of 100
+    and tells you what to fix.
+  </p>
+  <div class="cta-row">
+    <button class="copy-cmd" data-copy="npm install seoforge"><code>npm install seoforge</code><span>copy</span></button>
+    <a class="btn ghost" href="https://github.com/sv1ffff/seoforge#readme">Read the docs</a>
+    <a class="btn ghost" href="#audit">Audit a site now</a>
+  </div>
+</section>
+
+<section class="wrap" id="audit">
+  <div class="section-head">
+    <h2>Audit any site</h2>
+    <p>
+      This runs seoforge's own <code>auditSite()</code> in your browser, against the live web.
+      It crawls up to 5 pages plus robots.txt, the sitemap and llms.txt, then scores six areas.
+      Nothing is stored.
+    </p>
+  </div>
+
+  <form class="audit-form" id="audit-form" autocomplete="off">
+    <label class="sr-only" for="audit-url">Site to audit</label>
+    <input id="audit-url" name="url" type="text" inputmode="url" placeholder="your-site.com" spellcheck="false">
+    <button type="submit" id="audit-run">Audit</button>
+  </form>
+  <p class="hint">Examples: <button type="button" class="linkish" data-url="seoforge.saiff.cyou">this site</button>,
+    <button type="button" class="linkish" data-url="github.com/sv1ffff/seoforge">the repo README</button>,
+    <button type="button" class="linkish" data-url="example.com">example.com</button></p>
+
+  <div id="audit-status" class="status" hidden></div>
+  <div id="audit-result" class="result" hidden></div>
+</section>
+
+<section class="wrap" id="checks">
+  <div class="section-head">
+    <h2>What the audit checks</h2>
+    <p>Every finding carries a code, a severity and the fix in plain words. The score is out of 100 across six areas.</p>
+  </div>
+  <div class="cats" id="cats">
+    <div class="cat"><h3>Crawlability</h3><span>20 pts</span></div>
+    <div class="cat"><h3>Indexability</h3><span>25 pts</span></div>
+    <div class="cat"><h3>Structured data</h3><span>15 pts</span></div>
+    <div class="cat"><h3>Content</h3><span>20 pts</span></div>
+    <div class="cat"><h3>Social</h3><span>10 pts</span></div>
+    <div class="cat"><h3>Answer readiness</h3><span>10 pts</span></div>
+  </div>
+  <div id="rules"><!--RULES--></div>
+</section>
+
+<section class="wrap" id="build">
+  <div class="section-head">
+    <h2>What it builds</h2>
+    <p>One object in, a set of files out. Every function returns a string, so it fits a build script, a route handler or a test.</p>
+  </div>
+  <div class="grid-2">
+    <div class="card">
+      <h3>Site files</h3>
+      <ul>
+        <li><code>buildSitemap()</code>: a sitemap or a sitemap index, split by size, with hreflang alternates and image entries</li>
+        <li><code>buildRobots()</code>: per-crawler rules, including named AI crawlers you can allow or deny one by one</li>
+        <li><code>buildLlmsTxt()</code> and <code>buildLlmsFullTxt()</code>: llms.txt and the full-text variant</li>
+        <li><code>buildRssFeed()</code> / <code>buildAtomFeed()</code>: feeds from the same route list</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Pages</h3>
+      <ul>
+        <li><code>buildHead()</code>: title, description, canonical, robots, OG and Twitter tags</li>
+        <li><code>ogImagePng()</code>: an Open Graph card drawn from the title, as PNG bytes</li>
+        <li><code>article()</code>, <code>product()</code>, <code>event()</code>, <code>faqPage()</code>, <code>localBusiness()</code>, <code>softwareApplication()</code> and the rest of the JSON-LD builders</li>
+        <li><code>validateJsonLd()</code>: checks a type's required fields before it ships</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Live checks</h3>
+      <ul>
+        <li><code>auditSite()</code>: crawl, score, and list every issue with a fix</li>
+        <li><code>checkPage()</code>: the same for one URL</li>
+        <li><code>compareAudits()</code>: what the score did between two deploys</li>
+        <li><code>scoreBadge()</code>: a shields-style SVG badge with the score</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>After the deploy</h3>
+      <ul>
+        <li><code>submitIndexNow()</code>: tell Bing, Yandex, Seznam and Naver which URLs changed</li>
+        <li><code>suggestInternalLinks()</code>: pages that should link to each other</li>
+        <li><code>extractEntities()</code> and <code>findProfiles()</code>: names on the page, and the profiles they link to</li>
+        <li><code>faqFromHtml()</code>: Q&amp;A structured data from the question headings you already wrote</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="wrap" id="install">
+  <div class="section-head">
+    <h2>Install and run</h2>
+    <p>Node 18.17 or newer. ESM and CommonJS. The core entry has no Node imports, so it also runs in edge functions and in the browser.</p>
+  </div>
+  <pre class="terminal">
+<span class="c"># write a config from your live site</span>
+npx seoforge init --url https://your-site.com
+
+<span class="c"># write sitemap.xml, robots.txt, llms.txt, llms-full.txt</span>
+npx seoforge build --config seo.config.mjs --out public
+
+<span class="c"># score the live site, list every issue and its fix</span>
+npx seoforge audit https://your-site.com
+
+<span class="c"># compare with the last deploy, fail the build on a regression</span>
+npx seoforge audit https://your-site.com --baseline .seo/baseline.json --fail-on-regression</pre>
+
+  <h3 class="sub">From code</h3>
+  <pre class="terminal">
+<span class="k">import</span> { buildSeo, createSeoHandlers, auditSite } <span class="k">from</span> <span class="s">'seoforge'</span>;
+
+<span class="k">const</span> seo = {
+  site: { name: <span class="s">'Harbor Lane Coffee'</span>, url: <span class="s">'https://harborlane.example'</span>, description: <span class="s">'Small-batch coffee.'</span> },
+  routes: [{ url: <span class="s">'/'</span>, title: <span class="s">'Home'</span>, description: <span class="s">'Coffee roasted weekly.'</span> }],
+  robots: { ai: <span class="s">'deny-training'</span> },
+};
+
+<span class="k">const</span> files = buildSeo(seo);           <span class="c">// sitemap.xml, robots.txt, llms.txt …</span>
+<span class="k">const</span> handlers = createSeoHandlers(seo); <span class="c">// route handlers for any framework</span>
+<span class="k">const</span> report = <span class="k">await</span> auditSite(<span class="s">'https://harborlane.example'</span>);</pre>
+
+  <h3 class="sub">In CI</h3>
+  <pre class="terminal">
+- <span class="k">uses</span>: sv1ffff/seoforge&#64;v0.4.0
+  <span class="k">with</span>:
+    url: https://your-site.com
+    min-score: <span class="s">85</span>
+    baseline: .seo/baseline.json
+    save-baseline: .seo/baseline.json
+    fail-on-regression: <span class="s">true</span></pre>
+  <p class="hint">The action writes a Markdown and HTML report, exposes <code>score</code>, <code>grade</code> and <code>delta</code> as outputs, and fails the job when the score drops. Point it at a cron schedule and GitHub emails you when a deploy makes the site worse.</p>
+
+  <h3 class="sub">What the audit prints</h3>
+  <pre class="terminal"><!--TERMINAL--></pre>
+  <p class="hint">That is this site, from the CLI, at the time this page was built.</p>
+</section>
+
+</main>
+
+
+<section class="wrap" id="faq">
+  <div class="section-head">
+    <h2>Questions</h2>
+  </div>
+  <div class="faq">
+    <details open>
+      <summary>Do I need a framework to use it?</summary>
+      <p>No. Every builder returns a string, so it works in a plain Node build script. Adapters ship for Next.js, Vite, Astro and Nuxt, and <code>createSeoHandlers()</code> returns route handlers for anything else.</p>
+    </details>
+    <details>
+      <summary>What does the audit score mean?</summary>
+      <p>Six areas add up to 100. Each finding costs points by severity, scaled by how much of the site it affects, and no area can go below zero. One error on every page costs more than the same error on one page of fifty.</p>
+    </details>
+    <details>
+      <summary>Does it run in edge runtimes and in the browser?</summary>
+      <p>The core entry has no Node imports. The audit box on this page runs in your browser, in a Cloudflare Pages deployment, on the same code the CLI uses.</p>
+    </details>
+    <details>
+      <summary>What does it do in CI?</summary>
+      <p>The GitHub Action audits the deployed site, compares it to a saved baseline, writes a Markdown and an HTML report, and fails the job when the score drops.</p>
+    </details>
+    <details>
+      <summary>Does it send anything anywhere?</summary>
+      <p>No telemetry. The only network requests seoforge makes are the ones a command asks for: an audit, or an IndexNow submission.</p>
+    </details>
+  </div>
+</section>
+
+<footer class="foot">
+  <div class="wrap foot-inner">
+    <div>
+      <span class="brand"><span class="brand-mark">▚</span> seoforge</span>
+      <p class="muted">MIT. Built by <a href="https://github.com/sv1ffff">Saif Fikry</a>.</p>
+    </div>
+    <div class="foot-links">
+      <a href="https://www.npmjs.com/package/seoforge">npm</a>
+      <a href="https://github.com/sv1ffff/seoforge">GitHub</a>
+      <a href="https://github.com/sv1ffff/seoforge/blob/main/CHANGELOG.md">Changelog</a>
+      <a href="/sitemap.xml">sitemap.xml</a>
+      <a href="/robots.txt">robots.txt</a>
+      <a href="/llms.txt">llms.txt</a>
+    </div>
+  </div>
+  <p class="wrap fine" id="self-score"><!--SELFSCORE--></p>
+</footer>
+
+<script src="/assets/audit.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+# robots.txt for https://seoforge.saiff.cyou
+
+User-agent: *
+Allow: /
+
+Sitemap: https://seoforge.saiff.cyou/sitemap.xml

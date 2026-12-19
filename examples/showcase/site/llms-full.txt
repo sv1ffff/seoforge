@@ -1,0 +1,13 @@
+# seoforge
+
+> Sitemaps, robots.txt, llms.txt, JSON-LD and Open Graph cards from one typed config, plus a CLI that audits a live site.
+
+---
+
+## Pages
+
+### [seoforge — sitemaps, robots, JSON-LD and an audit for the live site](https://seoforge.saiff.cyou/)
+
+Last updated: 2026-12-19
+
+One typed config writes your sitemap, robots.txt, llms.txt, JSON-LD, feeds and Open Graph cards. One command audits the live site and tells you what is wrong.
