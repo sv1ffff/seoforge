@@ -99,6 +99,8 @@ export interface AuditOptions {
   respectRobots?: boolean;
   /** Fetch and check robots.txt, sitemaps and llms.txt. Default true. */
   siteFiles?: boolean;
+  /** Your own rules, run over every page the crawl reaches. */
+  plugins?: import('../plugins.js').SeoPlugin[];
 }
 
 export interface AuditScore {

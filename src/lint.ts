@@ -1,12 +1,15 @@
 import type { AuditIssue, PageAudit } from './audit/types.js';
 import { countWords, jsonLdTypes, parseDocument } from './audit/parse.js';
 import { evaluatePage } from './audit/rules.js';
+import { runPlugins, type SeoPlugin } from './plugins.js';
 
 export interface LintOptions {
   /** URL the HTML will be served at, used for the canonical check. */
   url?: string;
   /** Status the page will answer with. Default 200. */
   status?: number;
+  /** Your own rules, run after the built-in ones. */
+  plugins?: SeoPlugin[];
 }
 
 /**
@@ -56,7 +59,8 @@ export function lintHtml(html: string, options: LintOptions = {}): AuditIssue[] 
     ...(document.twitterCard ? { twitterCard: document.twitterCard } : {}),
   };
 
-  return evaluatePage(page);
+  const issues = evaluatePage(page);
+  return [...issues, ...runPlugins(options.plugins, { page, html })];
 }
 
 /** The findings as short lines, for a dev server or a test assertion. */

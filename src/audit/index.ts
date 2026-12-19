@@ -3,6 +3,7 @@ import { parseDocument, jsonLdTypes, type ParsedDocument } from './parse.js';
 import { parseRobots, robotsAllows, type RobotsFile } from './robots.js';
 import { evaluatePage, evaluateSite, mergeIssues, makeIssue, type SiteContext } from './rules.js';
 import { scoreAudit } from './score.js';
+import { runPlugins } from '../plugins.js';
 
 export const AUDIT_USER_AGENT = 'seoforge-audit/0.2 (+https://github.com/sv1ffff/seoforge)';
 const MAX_REDIRECTS = 5;
@@ -305,7 +306,10 @@ export async function auditSite(input: string, options: AuditOptions = {}): Prom
 
       const { item, url, result, document } = entry;
 
-      pages.push(buildPage(url, item.depth, result, document));
+      const built = buildPage(url, item.depth, result, document);
+      const extra = runPlugins(options.plugins, { page: built });
+      if (extra.length > 0) built.issues = [...built.issues, ...extra];
+      pages.push(built);
 
       if (followLinks && item.depth < maxDepth) {
         for (const link of document.links) {

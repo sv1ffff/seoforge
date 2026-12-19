@@ -136,6 +136,14 @@ export {
 } from './og/index.js';
 export { lintHtml, formatLint, type LintOptions } from './lint.js';
 export { explainRule, formatRule, listRules, type RuleDoc } from './catalog.js';
+export {
+  definePlugin,
+  runPlugins,
+  type PluginRule,
+  type PluginRuleContext,
+  type PluginRuleResult,
+  type SeoPlugin,
+} from './plugins.js';
 export { PRESETS, sitePreset, type SitePreset, type SitePresetName } from './presets.js';
 export {
   hreflangMatrix,

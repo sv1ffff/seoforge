@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { buildProductFeed, currencyFromLocale, formatPrice } from '../src/index.js';
+import { buildProductFeed, currencyFromLocale, formatPrice, type ProductFeedItem } from '../src/index.js';
 import { site } from './fixtures.js';
 
-const items = [
+const items: ProductFeedItem[] = [
   {
     id: 'GUJI-250',
     title: 'Ethiopia Guji, 250g',
@@ -27,7 +27,7 @@ const items = [
     imageLink: '/images/mug.jpg',
     price: '24.50',
     currency: 'USD',
-    availability: 'OutOfStock',
+    availability: 'out of stock',
     salePrice: 19.5,
     condition: 'new' as const,
   },
