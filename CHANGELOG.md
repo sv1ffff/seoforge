@@ -1,5 +1,10 @@
 # seoforge
 
+## 0.5.2
+
+- **A profile page is not an undescribed page.** `JSONLD_NO_ARTICLE_TYPE` only accepted eight types, so a portfolio or profile page that correctly carried `ProfilePage` and `Person`, a category page with `CollectionPage` and `ItemList`, or a page with a plain `WebPage` node was still told to add an Article. The rule now reads the graph as a whole: it accepts `WebPage` and its family (`AboutPage`, `ContactPage`, `CollectionPage`, `ProfilePage`, `ItemPage`, `SearchResultsPage`, `CheckoutPage`), the content types (`Article` and its subtypes, `Product`, `FAQPage`, `HowTo`, `Event`, `Recipe`, `Course`, `Book`, `VideoObject`, `SoftwareApplication` and the app subtypes, `ItemList`, `Person`, `Review`, `Report`), any type whose name ends in `Page`, and any node whose `url`, `@id` or `mainEntityOfPage` is the page itself. A graph that only describes the site, such as Organization and BreadcrumbList on a blog post, is still flagged.
+- **Tests.** 842 tests, 100% statement, branch, function and line coverage across `src`. The rule is covered for 26 accepted types, an unknown page type, a node pointing at the page, a graph-only description, and the site-only case that should still be reported.
+
 ## 0.5.1
 
 - **A redirected root is one page, not two.** The crawl used to record a page at the URL it was linked from, so a site whose root redirects (`/` to `/ar`, common on multilingual and RTL sites) got the same document recorded twice. That invented a `DUPLICATE_TITLE` and a `DUPLICATE_DESCRIPTION` for the site's own home page, and a `SITEMAP_MISSING_URLS` finding for a URL that was in the sitemap. Page identity is now the URL the page ended up at: a document reached twice is recorded once, and the duplicate, sitemap and internal-link checks all compare against that final URL.

@@ -323,21 +323,99 @@ export function evaluatePage(page: PageAudit): AuditIssue[] {
     );
   }
 
-  if (page.jsonLdTypes.length > 0 && page.wordCount >= 300 && !page.jsonLdTypes.some(isAnswerType)) {
+  if (page.jsonLdTypes.length > 0 && page.wordCount >= 300 && !describesThePage(page)) {
     add(
       'JSONLD_NO_ARTICLE_TYPE',
       'structured-data',
       'info',
       'A long page has JSON-LD but nothing that describes the content itself.',
-      'Add an Article, BlogPosting or Product node so the page can be understood without reading it.',
+      'Add a node for the page itself: Article or BlogPosting for a post, Product for a product, ProfilePage with a Person for a profile, CollectionPage with an ItemList for a category, WebPage as the general case.',
     );
   }
 
   return issues;
 }
 
-function isAnswerType(type: string): boolean {
-  return ['Article', 'BlogPosting', 'NewsArticle', 'TechArticle', 'Product', 'FAQPage', 'HowTo', 'Event'].includes(type);
+/** The types that describe a page or what a page is about, not just the site. */
+const PAGE_TYPES = new Set([
+  'WebPage',
+  'AboutPage',
+  'ContactPage',
+  'CollectionPage',
+  'ProfilePage',
+  'ItemPage',
+  'FAQPage',
+  'CheckoutPage',
+  'SearchResultsPage',
+  'Article',
+  'BlogPosting',
+  'NewsArticle',
+  'TechArticle',
+  'ScholarlyArticle',
+  'Report',
+  'Product',
+  'HowTo',
+  'Event',
+  'Recipe',
+  'Course',
+  'Book',
+  'VideoObject',
+  'SoftwareApplication',
+  'MobileApplication',
+  'WebApplication',
+  'ItemList',
+  'Person',
+  'Review',
+]);
+
+function sameUrl(a: string | undefined, b: string): boolean {
+  if (!a) return false;
+  try {
+    return normalise(new URL(a, b).toString()) === normalise(b);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Whether anything in the page's JSON-LD is about the page itself. A type that
+ * ends in `Page` counts even when this package has never heard of it, and a node
+ * whose `url`, `@id` or `mainEntityOfPage` points at this page counts, so a
+ * profile page carrying a Person, or a page carrying its own WebSite node, is
+ * described rather than flagged.
+ */
+function describesThePage(page: PageAudit): boolean {
+  if (page.jsonLdTypes.some((type) => PAGE_TYPES.has(type) || /Page$/.test(type))) return true;
+
+  let describes = false;
+  const visit = (value: unknown): void => {
+    if (describes) return;
+    if (Array.isArray(value)) {
+      for (const item of value) visit(item);
+      return;
+    }
+    if (!value || typeof value !== 'object') return;
+
+    const node = value as Record<string, unknown>;
+    const url = typeof node.url === 'string' ? node.url : typeof node['@id'] === 'string' ? node['@id'] : undefined;
+    const about = node.mainEntityOfPage;
+    const aboutUrl =
+      typeof about === 'string'
+        ? about
+        : about && typeof about === 'object' && typeof (about as Record<string, unknown>)['@id'] === 'string'
+          ? ((about as Record<string, unknown>)['@id'] as string)
+          : undefined;
+
+    if (sameUrl(url, page.finalUrl) || sameUrl(aboutUrl, page.finalUrl)) {
+      describes = true;
+      return;
+    }
+
+    visit(node['@graph']);
+  };
+
+  for (const block of page.jsonLdBlocks) visit(block);
+  return describes;
 }
 
 /** `@id` values that appear more than once across a page's JSON-LD. */

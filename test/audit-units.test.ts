@@ -402,8 +402,149 @@ describe('evaluatePage', () => {
   });
 
   it('notes a long page whose JSON-LD says nothing about the content', () => {
-    expect(codes(makePage({ jsonLdTypes: ['Organization'], wordCount: 900 }))).toContain('JSONLD_NO_ARTICLE_TYPE');
+    const siteOnly = makePage({ jsonLdTypes: ['Organization'], wordCount: 900, jsonLdBlocks: [{ '@type': 'Organization' }] });
+    expect(codes(siteOnly)).toContain('JSONLD_NO_ARTICLE_TYPE');
     expect(codes(makePage({ jsonLdTypes: ['Article'], wordCount: 900 }))).not.toContain('JSONLD_NO_ARTICLE_TYPE');
+  });
+
+  it('accepts every type that describes a page or its subject', () => {
+    for (const type of [
+      'ProfilePage',
+      'Person',
+      'CollectionPage',
+      'ItemList',
+      'SoftwareApplication',
+      'WebPage',
+      'AboutPage',
+      'ContactPage',
+      'ItemPage',
+      'SearchResultsPage',
+      'CheckoutPage',
+      'Recipe',
+      'Course',
+      'Book',
+      'VideoObject',
+      'MobileApplication',
+      'WebApplication',
+      'ScholarlyArticle',
+      'Report',
+      'Review',
+      'NewsArticle',
+      'TechArticle',
+      'HowTo',
+      'Event',
+      'Product',
+      'FAQPage',
+    ]) {
+      const page = makePage({ jsonLdTypes: [type], wordCount: 900, jsonLdBlocks: [{ '@type': type }] });
+      expect({ type, codes: codes(page) }).toEqual({ type, codes: expect.not.arrayContaining(['JSONLD_NO_ARTICLE_TYPE']) });
+    }
+  });
+
+  it('accepts a page type this package has never heard of', () => {
+    const page = makePage({ jsonLdTypes: ['PodcastPage'], wordCount: 900, jsonLdBlocks: [{ '@type': 'PodcastPage' }] });
+    expect(codes(page)).not.toContain('JSONLD_NO_ARTICLE_TYPE');
+  });
+
+  it('accepts a node whose url points at this page', () => {
+    const page = makePage({
+      url: 'https://a.example/about',
+      finalUrl: 'https://a.example/about',
+      canonical: 'https://a.example/about',
+      jsonLdTypes: ['Organization'],
+      wordCount: 900,
+      jsonLdBlocks: [{ '@type': 'Organization', '@id': 'https://a.example/about#org', url: 'https://a.example/about' }],
+    });
+    expect(codes(page)).not.toContain('JSONLD_NO_ARTICLE_TYPE');
+  });
+
+  it('accepts a node whose mainEntityOfPage points at this page', () => {
+    const page = makePage({
+      url: 'https://a.example/about',
+      finalUrl: 'https://a.example/about',
+      canonical: 'https://a.example/about',
+      jsonLdTypes: ['Organization'],
+      wordCount: 900,
+      jsonLdBlocks: [{ '@type': 'Organization', name: 'Harbor Lane', mainEntityOfPage: { '@id': 'https://a.example/about' } }],
+    });
+    expect(codes(page)).not.toContain('JSONLD_NO_ARTICLE_TYPE');
+  });
+
+  it('accepts a mainEntityOfPage written as a plain string', () => {
+    const page = makePage({
+      url: 'https://a.example/about',
+      finalUrl: 'https://a.example/about',
+      canonical: 'https://a.example/about',
+      jsonLdTypes: ['Organization'],
+      wordCount: 900,
+      jsonLdBlocks: [{ '@type': 'Organization', name: 'Harbor Lane', mainEntityOfPage: 'https://a.example/about' }],
+    });
+    expect(codes(page)).not.toContain('JSONLD_NO_ARTICLE_TYPE');
+  });
+
+  it('does not accept a mainEntityOfPage object with no @id', () => {
+    const page = makePage({
+      url: 'https://a.example/about',
+      finalUrl: 'https://a.example/about',
+      canonical: 'https://a.example/about',
+      jsonLdTypes: ['Organization'],
+      wordCount: 900,
+      jsonLdBlocks: [{ '@type': 'Organization', name: 'Harbor Lane', mainEntityOfPage: { '@type': 'WebPage' } }],
+    });
+    expect(codes(page)).toContain('JSONLD_NO_ARTICLE_TYPE');
+  });
+
+  it('accepts a page described only inside a graph', () => {
+    const page = makePage({
+      jsonLdTypes: ['Organization', 'WebSite'],
+      wordCount: 900,
+      jsonLdBlocks: [
+        {
+          '@context': 'https://schema.org',
+          '@graph': [
+            { '@type': 'Organization', '@id': 'https://a.example/#org', name: 'A' },
+            { '@type': 'WebPage', '@id': 'https://a.example/#page', url: 'https://a.example/' },
+          ],
+        },
+      ],
+    });
+    expect(codes(page)).not.toContain('JSONLD_NO_ARTICLE_TYPE');
+  });
+
+  it('still notes a graph that only describes the site', () => {
+    const page = makePage({
+      url: 'https://a.example/blog/post',
+      finalUrl: 'https://a.example/blog/post',
+      canonical: 'https://a.example/blog/post',
+      jsonLdTypes: ['Organization', 'BreadcrumbList'],
+      wordCount: 900,
+      jsonLdBlocks: [
+        {
+          '@graph': [
+            { '@type': 'Organization', '@id': 'https://a.example/#org', url: 'https://a.example/' },
+            { '@type': 'BreadcrumbList', itemListElement: [] },
+          ],
+        },
+      ],
+    });
+    expect(codes(page)).toContain('JSONLD_NO_ARTICLE_TYPE');
+  });
+
+  it('does not crash when the page URL itself cannot be parsed', () => {
+    const page = makePage({
+      url: 'not-a-url',
+      finalUrl: 'not-a-url',
+      canonical: 'not-a-url',
+      jsonLdTypes: ['Organization'],
+      wordCount: 900,
+      jsonLdBlocks: [{ '@type': 'Organization', url: 'https://a.example/' }],
+    });
+    expect(codes(page)).toContain('JSONLD_NO_ARTICLE_TYPE');
+  });
+
+  it('survives a node with a url that is not a URL', () => {
+    const page = makePage({ jsonLdTypes: ['Organization'], wordCount: 900, jsonLdBlocks: [{ '@type': 'Organization', url: 'not a url' }] });
+    expect(codes(page)).toContain('JSONLD_NO_ARTICLE_TYPE');
   });
 
   it('survives a page URL that cannot be parsed', () => {
