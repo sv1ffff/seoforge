@@ -38,7 +38,9 @@ function path(url: string): string {
 export function suggestInternalLinks(report: AuditReport, options: SuggestOptions = {}): LinkSuggestion[] {
   const limit = options.limit ?? 3;
   const minScore = options.minScore ?? 2;
-  const pages = report.pages.filter((page) => page.status < 400);
+  // A noindex page is not a place to send readers or a source worth linking
+  // out of, so it is neither a suggestion nor a page that gets suggestions.
+  const pages = report.pages.filter((page) => page.status < 400 && !page.noindex);
   const suggestions: LinkSuggestion[] = [];
 
   for (const page of pages) {

@@ -77,6 +77,19 @@ describe('suggestInternalLinks', () => {
     expect(suggestions.every((entry) => entry.to !== 'https://shop.example/gone')).toBe(true);
   });
 
+  it('suggests nothing to or from a noindex page', () => {
+    const hidden = page('https://shop.example/orders', { title: 'Your orders', keywords: ['rate', 'weekly', 'booked'], noindex: true });
+    const suggestions = suggestInternalLinks(report([pages[0]!, pages[1]!, hidden]), { minScore: 1 });
+    expect(suggestions.some((entry) => entry.to === hidden.url)).toBe(false);
+    expect(suggestions.some((entry) => entry.from === hidden.url)).toBe(false);
+  });
+
+  it('still suggests between the indexable pages around it', () => {
+    const hidden = page('https://shop.example/orders', { title: 'Your orders', keywords: ['rate', 'weekly', 'booked'], noindex: true });
+    const suggestions = suggestInternalLinks(report([pages[0]!, pages[1]!, hidden]), { minScore: 1 });
+    expect(suggestions.some((entry) => entry.from.endsWith('/pricing') && entry.to.endsWith('/plans'))).toBe(true);
+  });
+
   it('falls back to the first heading for the anchor text', () => {
     const target = page('https://shop.example/rates', { keywords: ['rate', 'weekly', 'booked'], h1: ['Our rates'] });
     const suggestions = suggestInternalLinks(report([pages[0]!, target]), { limit: 1 });
