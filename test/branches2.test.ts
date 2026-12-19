@@ -7,6 +7,7 @@ import { buildHead } from '../src/head.js';
 import { buildLlmsTxt } from '../src/llms.js';
 import { buildRssFeed, buildAtomFeed } from '../src/feed.js';
 import { buildRobots } from '../src/robots.js';
+import { aiCrawlerGroups, aiPolicySummary } from '../src/ai-crawlers.js';
 import { checkPage, checkPageSnapshot, decodeEntities, formatReport, parsePage } from '../src/check.js';
 import { runCli } from '../src/cli.js';
 import { nextMetadata, nextSitemapEntries } from '../src/adapters/next.js';
@@ -598,5 +599,21 @@ describe('cli, json output with forced errors', () => {
     expect(code).toBe(1);
     expect(payload.written).toHaveLength(4);
     expect(payload.errorCount).toBeGreaterThan(0);
+  });
+});
+
+describe('an invalid robots.ai policy', () => {
+  it('names the accepted presets instead of crashing', () => {
+    for (const bad of ['allow', 'deny', 'deny-training ', 'ALLOW-ALL']) {
+      expect(() => aiCrawlerGroups(bad as never)).toThrow(/is not a policy/);
+      expect(() => aiPolicySummary(bad as never)).toThrow(/allow-all, deny-training, deny-all/);
+    }
+  });
+
+  it('still accepts every real preset', () => {
+    for (const good of ['allow-all', 'deny-training', 'deny-all'] as const) {
+      expect(() => aiCrawlerGroups(good)).not.toThrow();
+      expect(() => aiPolicySummary(good)).not.toThrow();
+    }
   });
 });

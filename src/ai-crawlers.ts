@@ -86,7 +86,14 @@ const PRESET_PURPOSES: Record<'deny-training' | 'deny-all', CrawlerPurpose[] | n
   'deny-all': null,
 };
 
+const PRESET_NAMES = ['allow-all', 'deny-training', 'deny-all'] as const;
+
 function presetPolicy(policy: 'deny-training' | 'deny-all'): Record<string, 'allow' | 'deny'> {
+  if (!(policy in PRESET_PURPOSES)) {
+    throw new Error(
+      `seoforge: robots.ai got "${String(policy)}", which is not a policy. Use one of ${PRESET_NAMES.join(', ')}, or an object such as { GPTBot: 'deny', 'Google-Extended': 'allow' }.`,
+    );
+  }
   const deniedPurposes = PRESET_PURPOSES[policy];
   const map: Record<string, 'allow' | 'deny'> = {};
   for (const crawler of AI_CRAWLERS) {
