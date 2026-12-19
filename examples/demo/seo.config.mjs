@@ -6,7 +6,7 @@ export const seo = {
     description: 'A two-person studio designing calm interfaces for climate and health teams.',
     locale: 'en',
     logo: '/images/logo.svg',
-    image: '/images/studio.jpg',
+    image: '/og/home.png',
     email: 'hello@fieldnote.studio',
     sameAs: ['https://github.com/fieldnote-studio', 'https://www.linkedin.com/company/fieldnote-studio'],
   },

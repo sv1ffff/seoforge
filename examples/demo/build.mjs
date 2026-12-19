@@ -6,7 +6,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildHead, buildSeo, injectHead } from 'seoforge';
+import { buildHead, buildSeo, injectHead, ogImagePng } from 'seoforge';
 import { seo } from './seo.config.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
@@ -32,8 +32,22 @@ for (const route of seo.routes) {
   await writeFile(join(out, file), html, 'utf8');
 }
 
+// One Open Graph card per page, drawn from the same config.
+const ogDir = join(out, 'og');
+await mkdir(ogDir, { recursive: true });
+for (const route of seo.routes) {
+  const name = route.url === '/' ? 'home' : route.url.replace(/^\//, '').replace(/\//g, '-');
+  const png = await ogImagePng({
+    title: route.title,
+    ...(route.description ? { description: route.description } : {}),
+    site: seo.site.name,
+    domain: new URL(seo.site.url).host,
+  });
+  await writeFile(join(ogDir, `${name}.png`), png);
+}
+
 const count = Object.keys(artifacts.files).length;
-console.log(`wrote ${count} generated files and ${seo.routes.length} pages to examples/demo/out`);
+console.log(`wrote ${count} generated files, ${seo.routes.length} pages and ${seo.routes.length} cards to examples/demo/out`);
 
 for (const issue of artifacts.issues) {
   console.log(`${issue.severity} ${issue.code}: ${issue.message}`);

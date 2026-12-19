@@ -1,0 +1,59 @@
+name: seoforge audit
+description: Crawl a site, score its SEO, GEO and AEO, and fail the job when the score drops below a minimum.
+author: Saif Fikry
+branding:
+  icon: search
+  color: green
+
+inputs:
+  url:
+    description: The site to audit, for example https://example.com
+    required: true
+  min-score:
+    description: Fail the job when the score is below this number, out of 100.
+    required: false
+    default: '80'
+  max-pages:
+    description: How many pages to crawl.
+    required: false
+    default: '50'
+  version:
+    description: Version of seoforge to run, for example 0.3.0 or latest.
+    required: false
+    default: latest
+  report:
+    description: Directory for the Markdown and HTML reports.
+    required: false
+    default: seo-report
+
+outputs:
+  score:
+    description: The score out of 100.
+    value: ${{ steps.audit.outputs.score }}
+  grade:
+    description: The letter grade for the score.
+    value: ${{ steps.audit.outputs.grade }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 22
+
+    - id: audit
+      shell: bash
+      env:
+        INPUT_URL: ${{ inputs.url }}
+        INPUT_MIN_SCORE: ${{ inputs.min-score }}
+        INPUT_MAX_PAGES: ${{ inputs.max-pages }}
+        INPUT_VERSION: ${{ inputs.version }}
+        INPUT_REPORT: ${{ inputs.report }}
+      run: node "${{ github.action_path }}/action/run.mjs"
+
+    - if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: seo-report
+        path: ${{ inputs.report }}
+        if-no-files-found: ignore

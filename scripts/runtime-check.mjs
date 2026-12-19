@@ -46,6 +46,12 @@ assert.equal(event({ name: 'E', startDate: '2026-01-01', location: { name: 'L' }
 assert.equal(videoObject({ name: 'V', description: 'D', thumbnailUrl: '/t.png', uploadDate: '2026-01-01' })['@type'], 'VideoObject');
 
 const { sitemapHandler } = await import('seoforge/next');
+const { ogImagePng, ogImageRaster, wrapText } = await import('seoforge/og');
+
+const card = await ogImagePng({ title: 'Runtime check', site: 'seoforge', width: 400, height: 220 });
+assert.deepEqual([...card.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10]);
+assert.equal(ogImageRaster({ title: 'A', width: 100, height: 60 }).data.length, 100 * 60 * 3);
+assert.ok(wrapText('a b c', { size: 70, maxWidth: 400, maxLines: 2 }).lines.length > 0);
 const { createSeoHandlers } = await import('seoforge/http');
 const { seoIntegration } = await import('seoforge/astro');
 const { seoModule } = await import('seoforge/nuxt');

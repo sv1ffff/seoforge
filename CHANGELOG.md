@@ -1,5 +1,17 @@
 # seoforge
 
+## 0.3.0
+
+- **Open Graph images.** `ogImagePng({ title, description, site, domain })` draws a 1200 by 630 card and encodes it as a PNG, with no font file and no image library: the type is a stroke font built into the package and the compression is the platform's own deflate stream. The headline shrinks to fit three lines. `ogImageRaster` returns the pixels, `wrapText` previews the line breaks and `ogImageTags` writes the meta tags. Works in Node, workers and browsers.
+- **JSON-LD validation.** `validateJsonLd(graph)` checks the required and recommended properties for 25 schema.org types, plus dates, absolute URLs and prices. `buildSeo({ jsonLdChecks: true })` folds the findings into `artifacts.issues`.
+- **Per-crawler AI rules.** `robots.ai` now takes a rule per crawler or per vendor, with its own allow and disallow paths and a crawl delay. A vendor name expands to every crawler it runs. `aiPolicySummary` turns the same policy into a list, and `llms: { crawlerPolicy: true }` writes it into `llms.txt` and `llms-full.txt`.
+- **Hreflang matrices.** `hreflangMatrix()` builds the complete alternate set for a path, including `x-default`, and `localizedRoutes()` builds one route per locale and path so the alternates always point at pages that exist.
+- **Site presets.** `sitePreset('store' | 'blog' | 'saas' | 'docs', site)` gives a site the robots rules, sitemap defaults and graph nodes its kind usually wants.
+- **HTML report.** `auditToHtml(report)` and `audit --html <file>` render the audit as one self-contained file, next to the Markdown report.
+- **Warnings while you work.** `lintHtml(html, { url })` runs the audit's page rules against a string, and the Vite plugin prints the findings in the dev server once per file.
+- **A GitHub Action.** `uses: sv1ffff/seoforge@v1` with `url` and `min-score` audits a deployed site, writes both reports, puts the score in the job summary and fails the job on a regression.
+- **Tests.** 635 tests, 100% statement, branch, function and line coverage across `src`, with no coverage exclusions or ignore comments.
+
 ## 0.2.0
 
 - **Audit.** `npx seoforge audit https://example.com` crawls a site and scores it out of 100 across crawlability, indexability, structured data, content, social and answer readiness. Every finding carries the pages it was seen on and a fix written as an instruction. `auditSite(url, options)` returns the same report from code, `formatAudit` renders it for a terminal and `auditToMarkdown` for a pull request. `--min-score` makes it a CI gate.

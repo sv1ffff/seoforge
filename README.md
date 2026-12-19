@@ -6,6 +6,8 @@ Every site ends up needing the same handful of files, and they are usually hand-
 
 It also looks at what you shipped. `npx seoforge audit https://example.com` crawls the site, scores it out of 100 across six areas, and lists every problem with the fix. `npx seoforge check https://example.com/pricing` does the same for a single page.
 
+It also makes the images and checks that go with a page: Open Graph cards drawn from the title, per-crawler rules for AI, a JSON-LD check that knows what each type requires, and site presets so a shop, a blog, a SaaS and a docs site start from the right defaults.
+
 Zero runtime dependencies. Everything is a plain function that returns strings, so it fits a build script, a route handler or a test.
 
 ## Install
@@ -111,7 +113,7 @@ Fixes, highest impact first
    fix: List every page you want indexed in the sitemap, or drop the ones you do not.
 ```
 
-Flags: `--max-pages <n>` (default 25), `--concurrency <n>` (default 4), `--min-score <n>` (exit 1 below it), `--markdown <file>` (write the report as Markdown, handy for a pull request), `--json`, `--no-site-files`, `--quiet`.
+Flags: `--max-pages <n>` (default 25), `--concurrency <n>` (default 4), `--min-score <n>` (exit 1 below it), `--markdown <file>` (Markdown report, handy for a pull request), `--html <file>` (self-contained HTML report, opens in a browser or an email), `--json`, `--no-site-files`, `--quiet`.
 
 Exit codes: 0 clean, 1 below `--min-score` or the crawl found an error, 2 the URL was unusable.
 
@@ -410,7 +412,19 @@ Options: `siteUrl`, `routes`, `defaultChangefreq`, `defaultPriority`, `pretty` (
 - `'allow-all'`: no AI-specific rules.
 - `'deny-training'`: block crawlers that collect training data, keep search crawlers and user-triggered fetchers open.
 - `'deny-all'`: block every known AI crawler.
-- An explicit map: `{ GPTBot: 'deny', PerplexityBot: 'allow' }`.
+- A map, per crawler or per vendor, with a rule each:
+
+```ts
+robots: {
+  ai: {
+    OpenAI: 'deny',                       // every crawler OpenAI runs
+    PerplexityBot: 'allow',
+    GPTBot: { allow: ['/blog'], disallow: ['/admin'], crawlDelay: 10 },
+  },
+}
+```
+
+Vendor names expand to the crawlers that vendor runs, `aiCrawlerVendors()` lists them, and `crawlersByPurpose('training')` gives you the tokens behind each preset. Set `llms: { crawlerPolicy: true }` to write the same decision into `llms.txt` and `llms-full.txt` as a "Crawler policy" section, so the two files cannot disagree.
 
 `AI_CRAWLERS` is the list behind those presets, each entry tagged `training`, `search` or `user`. `aiCrawlerGroups(policy)` gives you the groups directly if you want to assemble your own file.
 
@@ -459,6 +473,20 @@ import {
 `jsonLdGraph([...nodes])` wraps them in one `@context` and merges nodes that share an `@id`. `serializeJsonLd(value)` escapes `<` so a string in your data can never close the script tag. `jsonLdScriptTag(value)` gives you the full tag.
 
 Every builder takes typed input: `Organization` with `logo`, `sameAs` and founders, `WebSite`, `BreadcrumbList`, `Article` (plus `BlogPosting`, `NewsArticle`, `TechArticle`), `Product` with `Offer` and `AggregateRating`, `FAQPage`, `LocalBusiness` with opening hours, `SoftwareApplication` (or `WebApplication` / `MobileApplication`), `ItemList`, `Event` with performers and offers, and `VideoObject`. Relative image and logo paths are resolved against the node's own URL.
+
+### Checking JSON-LD
+
+`validateJsonLd(graph)` knows the required and recommended properties for the common types, and checks dates, absolute URLs and prices:
+
+```ts
+import { jsonLdGraph, product, validateJsonLd } from 'seoforge';
+
+const graph = jsonLdGraph([product({ name: 'Guji', url: 'https://harborlane.example/guji' })]);
+const issues = validateJsonLd(graph);
+// [{ code: 'JSONLD_MISSING_RECOMMENDED', severity: 'warning', path: 'offers', message: 'Product has no offers. ...' }]
+```
+
+It covers Organization, WebSite, Person, BreadcrumbList, Article and its subtypes, Product, Offer, AggregateOffer, AggregateRating, FAQPage, Question, Answer, Event, Place, VideoObject, LocalBusiness, SoftwareApplication, ItemList, Service and Recipe. `buildSeo({ jsonLdChecks: true })` folds the findings into `artifacts.issues`.
 
 ### Head tags
 
@@ -511,6 +539,29 @@ export const GET = handlers.robots;
 
 There are a dozen more at `info` level. Nothing throws: `buildSeo` puts the results on `artifacts.issues` and leaves the decision to you.
 
+## Site presets
+
+A shop, a blog, a SaaS and a docs site want different robots rules and different graph nodes. `sitePreset` gives you those as a partial config:
+
+```ts
+import { buildSeo, sitePreset } from 'seoforge';
+
+const seo = buildSeo({
+  site,
+  routes,
+  ...sitePreset('store', site),
+});
+```
+
+| Preset | What it sets |
+| --- | --- |
+| `store` | Keeps `/cart`, `/checkout`, `/account`, `/search` and sorted or filtered listings out of the index; types the organization as `OnlineStore` |
+| `blog` | Keeps tag and pagination archives out; monthly changefreq |
+| `saas` | Keeps `/app`, `/dashboard`, `/login`, `/signup` and `utm` URLs out; adds a `SoftwareApplication` node |
+| `docs` | Allows every crawler, keeps `/search` out, weekly changefreq |
+
+Anything you pass after the spread wins, so a preset that is close but not right is easy to override.
+
 ## The audit
 
 `auditSite(url, options)` is what the `audit` command runs. It fetches robots.txt, follows the sitemap (including its children when it is an index), reads llms.txt, then crawls the site breadth first from the seed URL, staying on the same origin and respecting robots.txt.
@@ -547,6 +598,31 @@ Grades: A from 90, B from 80, C from 70, D from 60, F below that.
 
 Run it against your own site before and after a change. It takes about a second for a few dozen pages, and it is the fastest way to see what a crawler actually gets.
 
+### In a GitHub workflow, in one step
+
+The repository ships a composite action, so a workflow needs one step:
+
+```yaml
+- uses: sv1ffff/seoforge@v1
+  with:
+    url: https://your-site.com
+    min-score: 85
+    max-pages: 50
+```
+
+It installs the CLI, crawls the site, writes `seo-report/report.md` and `seo-report/report.html`, uploads them as an artifact, puts the score and the top findings in the job summary, and fails the job when the score is below `min-score`. The score and grade are also available as step outputs.
+
+### While you work
+
+`lintHtml(html, { url })` runs the same page rules against a string, with no crawl and no network. The Vite plugin calls it in development and prints the findings through the dev server, once per file:
+
+```
+seoforge: warning CANONICAL_MISSING: The page has no canonical link.
+seoforge: warning DESCRIPTION_MISSING: The page has no meta description.
+```
+
+`lint: false` in the plugin options turns it off. In any other framework, call `lintHtml` from a dev-only route or a test.
+
 ## Recipes
 
 ### A multi-language site
@@ -563,6 +639,24 @@ const routes = [
   { url: '/ar/pricing', title: 'الأسعار', lastmod: '2026-12-18', alternates: alternates({ en: '/pricing', ar: '/ar/pricing' }) },
 ];
 ```
+
+Writing those maps by hand is where sets go wrong, so there is a helper:
+
+```ts
+import { hreflangMatrix, localizedRoutes } from 'seoforge';
+
+hreflangMatrix({ locales: ['en', 'ar'], path: '/pricing' });
+// { en: '/pricing', ar: '/ar/pricing', 'x-default': '/pricing' }
+
+const routes = localizedRoutes({
+  paths: ['/', '/pricing'],
+  locales: ['en', 'ar'],
+  title: (path, locale) => titles[locale][path],
+  lastmod: '2026-12-18',
+});
+```
+
+`localizedRoutes` builds one route per locale and path, each carrying the full matrix, so the alternates always point at pages that exist in the same list.
 
 The validator fails the build when a page's hreflang set does not include itself, which is the mistake that makes Google drop the whole set. The audit reports it on the live page too, as `HREFLANG_MISSING_SELF`.
 
@@ -683,6 +777,32 @@ Worth being blunt, because this corner of the field is full of claims that do no
 - **robots.txt rules for AI crawlers are about consent, not ranking.** Blocking `GPTBot` does not improve your positions in Google. It decides whether your pages can be used as training data or fetched when someone asks an assistant a question. Blocking the `user` and `search` crawlers usually just removes you from answers without protecting anything.
 - **The wins that actually hold up:** absolute canonical URLs on every page, one URL per piece of content with redirects for the rest, self-referencing hreflang sets, real `lastmod` dates, and pages whose first paragraph answers the question in the title. Pages that are easy to quote, with clear headings and a stated fact in plain language, get cited by assistants because they are easy to lift from, not because of a meta tag.
 - **Fast pages and real content still beat everything on this list.** No amount of structured data rescues a page nobody wants to read.
+
+## Open Graph images
+
+Every page needs a card, and drawing one by hand per page does not scale. `ogImagePng` draws a 1200 by 630 card from the title, the description, the site name and the domain:
+
+```ts
+import { writeFile } from 'node:fs/promises';
+import { ogImagePng, ogImageTags } from 'seoforge';
+
+const png = await ogImagePng({
+  title: 'Ship a site that search engines and assistants can read',
+  description: 'Sitemaps, robots, llms.txt and JSON-LD from one typed config.',
+  site: 'Harbor Lane Coffee',
+  domain: 'harborlane.example',
+});
+
+await writeFile('public/og/home.png', png);
+```
+
+The headline shrinks until it fits three lines and is cut with an ellipsis when it still does not. `theme: 'light'` switches the palette, `accent` sets the rule colour, and `width` and `height` are there when a site needs a different size.
+
+There is no font file and no image library: the type is a stroke font built into the package, and the PNG is encoded with the platform's own deflate stream, so this runs in Node, in a worker and in a browser. `ogImageRaster` returns the pixels if you want to encode them yourself, `wrapText` previews the line breaks, and `ogImageTags(url, { alt })` writes the meta tags that point a page at its card:
+
+```ts
+head.tags.push(...ogImageTags('https://harborlane.example/og/home.png', { alt: 'Harbor Lane Coffee' }));
+```
 
 ## Design notes
 
