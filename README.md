@@ -123,6 +123,8 @@ export default defineConfig({
 
 The plugin writes the files into `build.outDir` after the bundle finishes, and serves the same content from the dev server so `/robots.txt` exists while you work.
 
+`seoforge/vite` types reference `vite`, which is an optional peer dependency. Projects that never import that entry do not need it installed.
+
 ### Anywhere else
 
 `buildSeo` is pure. In an edge function, a Cloudflare Worker, a CLI or a test, call it and return the strings.
