@@ -1,0 +1,144 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`event > matches the expected node 1`] = `
+{
+  "@id": "https://harborlane.example/events/cupping-night#event",
+  "@type": "Event",
+  "description": "Taste six lots side by side.",
+  "endDate": "2026-12-21T01:00:00.000Z",
+  "eventAttendanceMode": "https://schema.org/OfflineEventAttendanceMode",
+  "eventStatus": "https://schema.org/EventScheduled",
+  "image": [
+    "https://harborlane.example/images/cupping.jpg",
+  ],
+  "location": {
+    "@type": "Place",
+    "address": {
+      "@type": "PostalAddress",
+      "addressCountry": "US",
+      "addressLocality": "Portsmouth",
+      "streetAddress": "12 Harbor Lane",
+    },
+    "name": "Harbor Lane Roastery",
+    "url": "https://harborlane.example/visit",
+  },
+  "name": "Cupping night",
+  "offers": [
+    {
+      "@id": "https://harborlane.example/events/cupping-night#offer",
+      "@type": "Offer",
+      "availability": "https://schema.org/InStock",
+      "price": "15.00",
+      "priceCurrency": "USD",
+    },
+  ],
+  "organizer": {
+    "@id": "https://harborlane.example#organization",
+    "@type": "Organization",
+    "logo": "https://harborlane.example/logo.png",
+    "name": "Harbor Lane Coffee",
+    "url": "https://harborlane.example",
+  },
+  "performer": [
+    {
+      "@type": "Person",
+      "name": "Dana Whitfield",
+    },
+  ],
+  "startDate": "2026-12-20T18:00:00-05:00",
+  "url": "https://harborlane.example/events/cupping-night",
+}
+`;
+
+exports[`itemList > matches the expected node 1`] = `
+{
+  "@id": "https://harborlane.example/shop#itemlist",
+  "@type": "ItemList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "description": "Filter roast.",
+      "name": "Ethiopia Guji",
+      "position": 1,
+      "url": "https://harborlane.example/shop/ethiopia-guji",
+    },
+    {
+      "@type": "ListItem",
+      "name": "House blend",
+      "position": 2,
+      "url": "https://harborlane.example/shop/house-blend",
+    },
+  ],
+  "itemListOrder": "https://schema.org/Descending",
+  "name": "Best sellers",
+  "url": "https://harborlane.example/shop",
+}
+`;
+
+exports[`softwareApplication > matches the expected node 1`] = `
+{
+  "@id": "https://harborlane.example/app#software",
+  "@type": "SoftwareApplication",
+  "aggregateRating": {
+    "@type": "AggregateRating",
+    "bestRating": 5,
+    "ratingValue": 4.6,
+    "reviewCount": 88,
+  },
+  "applicationCategory": "BusinessApplication",
+  "description": "Order coffee from the roastery.",
+  "featureList": [
+    "Order tracking",
+    "Subscriptions",
+  ],
+  "inLanguage": "en-US",
+  "name": "Harbor Lane Order",
+  "offers": {
+    "@id": "https://harborlane.example/app#offer",
+    "@type": "Offer",
+    "price": "0.00",
+    "priceCurrency": "USD",
+  },
+  "operatingSystem": "Web",
+  "publisher": {
+    "@id": "https://harborlane.example#organization",
+    "@type": "Organization",
+    "logo": "https://harborlane.example/logo.png",
+    "name": "Harbor Lane Coffee",
+    "url": "https://harborlane.example",
+  },
+  "screenshot": [
+    "https://harborlane.example/images/app-1.png",
+    "https://cdn.example/app-2.png",
+  ],
+  "softwareVersion": "1.4.0",
+  "url": "https://harborlane.example/app",
+}
+`;
+
+exports[`videoObject > matches the expected node 1`] = `
+{
+  "@id": "https://harborlane.example/videos/roast#video",
+  "@type": "VideoObject",
+  "contentUrl": "https://cdn.example/roast.mp4",
+  "description": "Three minutes inside a roast.",
+  "duration": "PT3M12S",
+  "embedUrl": "https://www.youtube.com/embed/abc123",
+  "expires": "2027-11-20",
+  "isFamilyFriendly": true,
+  "name": "How we roast a washed lot",
+  "publisher": {
+    "@id": "https://harborlane.example#organization",
+    "@type": "Organization",
+    "logo": "https://harborlane.example/logo.png",
+    "name": "Harbor Lane Coffee",
+    "url": "https://harborlane.example",
+  },
+  "regionsAllowed": "US,CA",
+  "thumbnailUrl": [
+    "https://harborlane.example/images/roast-thumb.jpg",
+  ],
+  "uploadDate": "2026-11-20",
+  "url": "https://harborlane.example/videos/roast",
+}
+`;

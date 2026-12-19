@@ -15,7 +15,6 @@ function mergeNode(existing: JsonLdNode, incoming: JsonLdNode): JsonLdNode {
   const merged: Record<string, unknown> = { ...existing };
 
   for (const [key, value] of Object.entries(incoming)) {
-    if (key === '@context') continue;
     if (key === '@type') {
       const types = new Set<string>([...toArray(existing['@type']), ...toArray(value as string | string[])]);
       merged['@type'] = types.size === 1 ? [...types][0] : [...types];

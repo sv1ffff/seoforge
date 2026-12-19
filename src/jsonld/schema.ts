@@ -1,7 +1,9 @@
 import type {
   ArticleInput,
   BreadcrumbItem,
+  EventInput,
   FaqItem,
+  ItemListInput,
   JsonLdNode,
   LocalBusinessInput,
   OfferInput,
@@ -9,6 +11,8 @@ import type {
   PersonRef,
   PostalAddress,
   ProductInput,
+  SoftwareApplicationInput,
+  VideoObjectInput,
   WebSiteInput,
 } from '../types.js';
 import { stripTrailingSlash } from '../url.js';
@@ -17,7 +21,8 @@ export const SCHEMA_CONTEXT = 'https://schema.org';
 
 /** Builds a stable `@id` for a node: the page URL plus a fragment. */
 export function nodeId(url: string, fragment: string): string {
-  const base = url.split('#')[0] ?? url;
+  const hash = url.indexOf('#');
+  const base = hash === -1 ? url : url.slice(0, hash);
   return `${stripTrailingSlash(base)}#${fragment}`;
 }
 
@@ -309,5 +314,106 @@ export function localBusiness(input: LocalBusinessInput): JsonLdNode {
       closes: entry.closes,
     }));
   }
+  return clean(node);
+}
+
+function isoDate(value: string | Date): string {
+  return value instanceof Date ? value.toISOString() : value;
+}
+
+export function softwareApplication(input: SoftwareApplicationInput): JsonLdNode {
+  const node: JsonLdNode = {
+    '@type': input.type ?? 'SoftwareApplication',
+    '@id': nodeId(input.url, 'software'),
+    name: input.name,
+    url: input.url,
+    applicationCategory: input.applicationCategory,
+    operatingSystem: input.operatingSystem,
+  };
+  if (input.description) node.description = input.description;
+  if (input.image) node.image = imageList(input.image, input.url);
+  if (input.screenshot) node.screenshot = imageList(input.screenshot, input.url);
+  if (input.softwareVersion) node.softwareVersion = input.softwareVersion;
+  if (input.featureList && input.featureList.length > 0) node.featureList = input.featureList;
+  if (input.inLanguage) node.inLanguage = input.inLanguage;
+  if (input.publisher) node.publisher = personOrOrganization(input.publisher);
+  if (input.offers) node.offers = offer(input.offers, nodeId(input.url, 'offer'));
+  if (input.aggregateRating) {
+    node.aggregateRating = {
+      '@type': 'AggregateRating',
+      ratingValue: input.aggregateRating.ratingValue,
+      reviewCount: input.aggregateRating.reviewCount,
+      ...(input.aggregateRating.bestRating ? { bestRating: input.aggregateRating.bestRating } : {}),
+    };
+  }
+  return clean(node);
+}
+
+export function itemList(input: ItemListInput): JsonLdNode {
+  const node: JsonLdNode = {
+    '@type': input.type ?? 'ItemList',
+    ...(input.url ? { '@id': nodeId(input.url, 'itemlist') } : {}),
+    itemListElement: input.items.map((item, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      name: item.name,
+      url: item.url,
+      ...(item.description ? { description: item.description } : {}),
+    })),
+  };
+  if (input.name) node.name = input.name;
+  if (input.url) node.url = input.url;
+  if (input.itemListOrder) node.itemListOrder = `https://schema.org/${input.itemListOrder}`;
+  return clean(node);
+}
+
+export function event(input: EventInput): JsonLdNode {
+  const location: Record<string, unknown> = { '@type': 'Place', name: input.location.name };
+  const address = addressNode(input.location.address);
+  if (address) location.address = address;
+  if (input.location.url) location.url = input.location.url;
+
+  const node: JsonLdNode = {
+    '@type': input.type ?? 'Event',
+    ...(input.url ? { '@id': nodeId(input.url, 'event') } : {}),
+    name: input.name,
+    startDate: isoDate(input.startDate),
+    location,
+  };
+  if (input.endDate) node.endDate = isoDate(input.endDate);
+  if (input.description) node.description = input.description;
+  if (input.url) node.url = input.url;
+  if (input.image) node.image = imageList(input.image, input.url ?? '');
+  if (input.eventStatus) node.eventStatus = `https://schema.org/${input.eventStatus}`;
+  if (input.eventAttendanceMode) node.eventAttendanceMode = `https://schema.org/${input.eventAttendanceMode}`;
+  if (input.performer && input.performer.length > 0) {
+    node.performer = input.performer.map((person) => personOrOrganization(person));
+  }
+  if (input.organizer) node.organizer = personOrOrganization(input.organizer);
+  if (input.offers) {
+    const offers = Array.isArray(input.offers) ? input.offers : [input.offers];
+    node.offers = offers.map((entry) => offer(entry, input.url ? nodeId(input.url, 'offer') : undefined));
+  }
+  return clean(node);
+}
+
+export function videoObject(input: VideoObjectInput): JsonLdNode {
+  const base = input.url ?? input.contentUrl ?? input.embedUrl ?? '';
+  const node: JsonLdNode = {
+    '@type': 'VideoObject',
+    ...(base ? { '@id': nodeId(base, 'video') } : {}),
+    name: input.name,
+    description: input.description,
+    thumbnailUrl: imageList(input.thumbnailUrl, base),
+    uploadDate: isoDate(input.uploadDate),
+  };
+  if (input.url) node.url = input.url;
+  if (input.contentUrl) node.contentUrl = input.contentUrl;
+  if (input.embedUrl) node.embedUrl = input.embedUrl;
+  if (input.duration) node.duration = input.duration;
+  if (input.expires) node.expires = isoDate(input.expires);
+  if (input.regionsAllowed) node.regionsAllowed = input.regionsAllowed;
+  if (input.isFamilyFriendly !== undefined) node.isFamilyFriendly = input.isFamilyFriendly;
+  if (input.publisher) node.publisher = personOrOrganization(input.publisher);
   return clean(node);
 }

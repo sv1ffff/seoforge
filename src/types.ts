@@ -320,7 +320,7 @@ export interface ProductInput {
   sku?: string;
   gtin?: string;
   mpn?: string;
-  brand?: string | PersonRef;
+  brand?: string | PersonRef | OrganizationInput;
   category?: string;
   offers?: OfferInput | OfferInput[];
   aggregateRating?: { ratingValue: number; reviewCount: number; bestRating?: number };
@@ -330,6 +330,68 @@ export interface ProductInput {
 export interface FaqItem {
   question: string;
   answer: string;
+}
+
+export interface SoftwareApplicationInput {
+  name: string;
+  url: string;
+  /** e.g. `BusinessApplication`, `DeveloperApplication`, `EducationalApplication`. */
+  applicationCategory: string;
+  /** e.g. `Web`, `iOS`, `Android`, `Windows, macOS, Linux`. */
+  operatingSystem: string;
+  description?: string;
+  image?: string | string[];
+  screenshot?: string | string[];
+  softwareVersion?: string;
+  featureList?: string[];
+  offers?: OfferInput;
+  aggregateRating?: { ratingValue: number; reviewCount: number; bestRating?: number };
+  publisher?: PersonRef | OrganizationInput;
+  inLanguage?: string;
+  /** Defaults to `SoftwareApplication`. Use `WebApplication` or `MobileApplication` when that is more accurate. */
+  type?: string;
+}
+
+export interface ItemListInput {
+  items: Array<{ name: string; url: string; description?: string }>;
+  name?: string;
+  url?: string;
+  itemListOrder?: 'Ascending' | 'Descending' | 'Unordered';
+  /** Defaults to `ItemList`. */
+  type?: string;
+}
+
+export interface EventInput {
+  name: string;
+  startDate: string | Date;
+  location: { name: string; address?: PostalAddress; url?: string };
+  endDate?: string | Date;
+  description?: string;
+  url?: string;
+  image?: string | string[];
+  eventStatus?: 'EventScheduled' | 'EventCancelled' | 'EventPostponed' | 'EventRescheduled';
+  eventAttendanceMode?: 'OfflineEventAttendanceMode' | 'OnlineEventAttendanceMode' | 'MixedEventAttendanceMode';
+  offers?: OfferInput | OfferInput[];
+  performer?: PersonRef[];
+  organizer?: PersonRef | OrganizationInput;
+  /** Defaults to `Event`. */
+  type?: string;
+}
+
+export interface VideoObjectInput {
+  name: string;
+  description: string;
+  thumbnailUrl: string | string[];
+  uploadDate: string | Date;
+  url?: string;
+  contentUrl?: string;
+  embedUrl?: string;
+  /** ISO 8601 duration, e.g. `PT1M33S`. */
+  duration?: string;
+  expires?: string | Date;
+  regionsAllowed?: string;
+  publisher?: PersonRef | OrganizationInput;
+  isFamilyFriendly?: boolean;
 }
 
 export interface LocalBusinessInput {
