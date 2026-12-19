@@ -58,6 +58,15 @@ export interface PageAudit {
   ogImage?: string;
   twitterCard?: string;
   h1: string[];
+  /** Every heading, in document order. */
+  headings: Array<{ level: number; text: string }>;
+  hasMain: boolean;
+  emptyLinks: number;
+  unlabelledInputs: number;
+  /** The words the page is about, most distinctive first. */
+  keywords: string[];
+  /** Internal URLs the page links to. */
+  linkedUrls: string[];
   images: { total: number; missingAlt: number };
   links: { internal: number; external: number };
   jsonLdTypes: string[];

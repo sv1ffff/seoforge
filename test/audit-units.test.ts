@@ -32,6 +32,12 @@ function makePage(overrides: Partial<PageAudit> = {}): PageAudit {
     ogImage: 'https://a.example/og.jpg',
     twitterCard: 'summary_large_image',
     h1: ['Heading'],
+    headings: [{ level: 1, text: 'Heading' }, { level: 2, text: 'Section' }],
+    hasMain: true,
+    emptyLinks: 0,
+    unlabelledInputs: 0,
+    keywords: ['coffee'],
+    linkedUrls: [],
     images: { total: 1, missingAlt: 0 },
     links: { internal: 2, external: 0 },
     jsonLdTypes: ['Article'],
@@ -660,5 +666,73 @@ describe('report renderers', () => {
 
   it('shows the points a category lost', () => {
     expect(formatAudit(report)).toContain('lost');
+  });
+});
+
+describe('headings, landmarks and form labels', () => {
+  const parse = (html: string) => parseDocument(html, 'https://a.example/page');
+
+  it('collects every heading in order', () => {
+    const doc = parse('<h1>One</h1><h2>Two</h2><h3>Three</h3><h2>Four</h2>');
+    expect(doc.headings).toEqual([
+      { level: 1, text: 'One' },
+      { level: 2, text: 'Two' },
+      { level: 3, text: 'Three' },
+      { level: 2, text: 'Four' },
+    ]);
+    expect(doc.h1).toEqual(['One']);
+  });
+
+  it('sees a main landmark, by tag or by role', () => {
+    expect(parse('<main>content</main>').hasMain).toBe(true);
+    expect(parse('<div role="main">content</div>').hasMain).toBe(true);
+    expect(parse('<div>content</div>').hasMain).toBe(false);
+  });
+
+  it('caps the internal link list so a huge page cannot bloat the report', () => {
+    const html = Array.from({ length: 250 }, (_, index) => `<a href="/page-${index}">Page ${index}</a>`).join('');
+    const doc = parse(html);
+    expect(doc.links).toHaveLength(250);
+    expect(doc.linkedUrls).toHaveLength(200);
+  });
+
+  it('counts links with nothing to read', () => {
+    const doc = parse(
+      '<a href="/a"></a><a href="/b"><img src="/i.png"></a><a href="/c" aria-label="Home"></a><a href="/d"><img src="/i.png" alt="Logo"></a><a href="/e">Text</a>',
+    );
+    expect(doc.emptyLinks).toBe(2);
+  });
+
+  it('counts inputs without a label', () => {
+    const doc = parse(
+      '<label for="email">Email</label><input id="email"><input type="hidden" name="x"><input type="submit" value="Go"><input aria-label="Search"><input placeholder="Name"><input title="Phone">',
+    );
+    // Only the placeholder input: placeholder text is not a label.
+    expect(doc.unlabelledInputs).toBe(1);
+  });
+
+  it('reports the new rules on a page that trips them', () => {
+    const codes = evaluatePage(
+      makePage({
+        h1: ['One', 'Two'],
+        headings: [{ level: 1, text: 'One' }, { level: 3, text: 'Jump' }],
+        hasMain: false,
+        emptyLinks: 1,
+        unlabelledInputs: 1,
+      }),
+    ).map((issue) => issue.code);
+    expect(codes).toEqual(expect.arrayContaining(['HEADING_MULTIPLE_H1', 'HEADING_SKIP', 'LINK_EMPTY_TEXT', 'NO_MAIN_LANDMARK', 'FORM_INPUT_NO_LABEL']));
+  });
+
+  it('stays quiet on a page that does none of it', () => {
+    const codes = evaluatePage(makePage()).map((issue) => issue.code);
+    expect(codes).not.toContain('HEADING_SKIP');
+    expect(codes).not.toContain('LINK_EMPTY_TEXT');
+    expect(codes).not.toContain('NO_MAIN_LANDMARK');
+  });
+
+  it('does not call the first heading a skip', () => {
+    const codes = evaluatePage(makePage({ headings: [{ level: 3, text: 'Starts deep' }] })).map((issue) => issue.code);
+    expect(codes).not.toContain('HEADING_SKIP');
   });
 });

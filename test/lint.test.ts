@@ -12,7 +12,7 @@ const GOOD = `<!doctype html><html lang="en"><head>
 <meta property="og:image" content="https://harborlane.example/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Pricing"}</script>
-</head><body><h1>Pricing</h1><p>${'Words about the pricing page. '.repeat(30)}</p><img src="/a.png" alt="A chart"></body></html>`;
+</head><body><main><h1>Pricing</h1><h2>Rates</h2><p>${'Words about the pricing page. '.repeat(30)}</p><img src="/a.png" alt="A chart"></main></body></html>`;
 
 describe('lintHtml', () => {
   it('passes a page that follows the rules', () => {

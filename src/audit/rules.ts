@@ -210,6 +210,57 @@ export function evaluatePage(page: PageAudit): AuditIssue[] {
     );
   }
 
+  if (page.h1.length > 1) {
+    add(
+      'HEADING_MULTIPLE_H1',
+      'content',
+      'warning',
+      `The page has ${page.h1.length} level-one headings.`,
+      'Keep one h1 that says what the page is, and use h2 for the sections under it. Two h1s leave a machine guessing which one is the topic.',
+    );
+  }
+
+  const skipped = page.headings.find((heading, index) => index > 0 && heading.level - page.headings[index - 1]!.level > 1);
+  if (skipped) {
+    add(
+      'HEADING_SKIP',
+      'content',
+      'warning',
+      `A heading jumps to h${skipped.level} from a lower level: "${skipped.text.slice(0, 60)}".`,
+      'Step through the levels in order. Skipped levels break the outline a crawler and a screen reader read the page from.',
+    );
+  }
+
+  if (page.emptyLinks > 0) {
+    add(
+      'LINK_EMPTY_TEXT',
+      'crawlability',
+      'warning',
+      `${page.emptyLinks} link(s) have no text.`,
+      'Give every link text, or an aria-label, that says where it goes. A crawler cannot tell an icon link from a decoration, and a screen reader reads it as "link".',
+    );
+  }
+
+  if (!page.hasMain) {
+    add(
+      'NO_MAIN_LANDMARK',
+      'content',
+      'info',
+      'The page has no main landmark.',
+      'Wrap the content in <main>. It tells a crawler and a screen reader where the page content starts and where the navigation ends.',
+    );
+  }
+
+  if (page.unlabelledInputs > 0) {
+    add(
+      'FORM_INPUT_NO_LABEL',
+      'content',
+      'info',
+      `${page.unlabelledInputs} form input(s) have no label.`,
+      'Give each input a <label for>, or an aria-label. Unlabelled fields are the most common accessibility failure on commerce sites.',
+    );
+  }
+
   if (page.wordCount > 0 && page.wordCount < 150) {
     add(
       'THIN_CONTENT',

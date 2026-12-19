@@ -12,6 +12,18 @@ export interface ParsedDocument {
   lang?: string;
   viewport?: string;
   h1: string[];
+  /** Every heading in document order. */
+  headings: Array<{ level: number; text: string }>;
+  /** True when the page has a `main` landmark. */
+  hasMain: boolean;
+  /** Links with no text, no aria-label and no image with alt text. */
+  emptyLinks: number;
+  /** Form inputs that have no label, aria-label or aria-labelledby. */
+  unlabelledInputs: number;
+  /** The words this page is about, most distinctive first. */
+  keywords: string[];
+  /** Internal URLs the page links to, capped so a huge page cannot bloat the report. */
+  linkedUrls: string[];
   images: { total: number; missingAlt: number };
   links: string[];
   externalLinks: string[];
@@ -40,6 +52,26 @@ function stripTags(html: string): string {
 }
 
 /** Counts words in the visible text. Numbers and short tokens count. */
+const STOPWORDS = new Set(
+  'the and for that with this from have has are was were you your our their its not but all any can will more most other some such only own same than too very just also into over under about after before between during each few how what when where which who whom why does did doing been being here there they them then once out off again further both'.split(
+    ' ',
+  ),
+);
+
+/** The words a page is about: the frequent ones that are not filler. */
+export function keywordsFrom(html: string, limit = 15): string[] {
+  const text = stripTags(html).toLowerCase();
+  const counts = new Map<string, number>();
+  for (const word of text.match(/[a-z][a-z'-]{3,}/g) ?? []) {
+    if (STOPWORDS.has(word)) continue;
+    counts.set(word, (counts.get(word) ?? 0) + 1);
+  }
+  return [...counts.entries()]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .slice(0, limit)
+    .map(([word]) => word);
+}
+
 export function countWords(html: string): number {
   return stripTags(html)
     .split(/\s+/)
@@ -68,8 +100,14 @@ export function parseDocument(html: string, baseUrl: string): ParsedDocument {
     images: { total: 0, missingAlt: 0 },
     links: [],
     externalLinks: [],
+    headings: [],
+    hasMain: false,
+    emptyLinks: 0,
+    unlabelledInputs: 0,
+    linkedUrls: [],
     jsonLd: [],
     wordCount: countWords(html),
+    keywords: keywordsFrom(html),
     noindex: false,
   };
 
@@ -113,10 +151,37 @@ export function parseDocument(html: string, baseUrl: string): ParsedDocument {
     if (text) doc.h1.push(text);
   }
 
+  for (const match of html.matchAll(/<h([1-6])\b[^>]*>([\s\S]*?)<\/h\1>/gi)) {
+    doc.headings.push({ level: Number(match[1]), text: stripTags(String(match[2])).replace(/\s+/g, ' ').trim() });
+  }
+
+  doc.hasMain = /<main\b/i.test(html) || /role=["']main["']/i.test(html);
+
   for (const tag of html.match(/<img\b[^>]*>/gi) ?? []) {
     doc.images.total += 1;
     const attrs = attributes(tag);
     if (attrs.alt === undefined || attrs.alt.trim() === '') doc.images.missingAlt += 1;
+  }
+
+  for (const tag of html.match(/<a\b[^>]*>[\s\S]*?<\/a>/gi) ?? []) {
+    const attrs = attributes(tag);
+    const inner = tag.replace(/^<a\b[^>]*>/i, '').replace(/<\/a>$/i, '');
+    const hasText = stripTags(inner).trim().length > 0;
+    const hasNamedImage = /<img\b[^>]*\balt=["'][^"']+["']/i.test(inner);
+    if (!hasText && !hasNamedImage && !attrs['aria-label'] && !attrs['aria-labelledby'] && !attrs.title) {
+      doc.emptyLinks += 1;
+    }
+  }
+
+  const labelled = new Set(
+    [...html.matchAll(/<label\b[^>]*\bfor=["']([^"']+)["']/gi)].map((match) => match[1]),
+  );
+  for (const tag of html.match(/<input\b[^>]*>/gi) ?? []) {
+    const attrs = attributes(tag);
+    const type = (attrs.type ?? 'text').toLowerCase();
+    if (type === 'hidden' || type === 'submit' || type === 'button' || type === 'reset' || type === 'image') continue;
+    const named = attrs['aria-label'] || attrs['aria-labelledby'] || attrs.title || (attrs.id ? labelled.has(attrs.id) : false);
+    if (!named) doc.unlabelledInputs += 1;
   }
 
   for (const tag of html.match(/<a\b[^>]*>/gi) ?? []) {
@@ -126,8 +191,10 @@ export function parseDocument(html: string, baseUrl: string): ParsedDocument {
     const resolved = resolveLink(baseUrl, href);
     if (!resolved || seenLinks.has(resolved)) continue;
     seenLinks.add(resolved);
-    if (new URL(resolved).origin === origin) doc.links.push(resolved);
-    else doc.externalLinks.push(resolved);
+    if (new URL(resolved).origin === origin) {
+      doc.links.push(resolved);
+      if (doc.linkedUrls.length < 200) doc.linkedUrls.push(resolved);
+    } else doc.externalLinks.push(resolved);
   }
 
   const scriptPattern = /<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi;
