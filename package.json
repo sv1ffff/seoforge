@@ -1,7 +1,7 @@
 {
   "name": "seoforge",
-  "version": "0.1.0",
-  "description": "Sitemaps, robots.txt, llms.txt, JSON-LD and head tags from one typed config. Framework agnostic, zero runtime dependencies.",
+  "version": "0.1.1",
+  "description": "Sitemaps, robots.txt, llms.txt, JSON-LD, feeds and head tags from one typed config, plus a CLI that checks live pages. Framework agnostic, zero runtime dependencies.",
   "keywords": [
     "seo",
     "geo",
@@ -74,7 +74,17 @@
         "default": "./dist/vite.cjs"
       }
     },
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./cli": {
+      "import": {
+        "types": "./dist/cli.d.ts",
+        "default": "./dist/cli.js"
+      },
+      "require": {
+        "types": "./dist/cli.d.cts",
+        "default": "./dist/cli.cjs"
+      }
+    }
   },
   "files": [
     "dist",
@@ -83,7 +93,7 @@
     "LICENSE"
   ],
   "scripts": {
-    "build": "tsup",
+    "build": "tsup && node scripts/add-shebang.mjs",
     "smoke": "node scripts/runtime-check.mjs",
     "clean": "node scripts/clean.mjs",
     "typecheck": "tsc --noEmit",
@@ -111,5 +121,8 @@
     "typescript": "^5.6.3",
     "vite": "^8.4.4",
     "vitest": "^5.1.2"
+  },
+  "bin": {
+    "seoforge": "./dist/bin.js"
   }
 }

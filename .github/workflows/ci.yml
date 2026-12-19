@@ -74,3 +74,9 @@ jobs:
           cp scripts/runtime-check.mjs smoke/check.mjs
           cd smoke
           node check.mjs
+
+      - name: Run the installed bin
+        run: |
+          cd smoke
+          ./node_modules/.bin/seoforge --version
+          ./node_modules/.bin/seoforge help

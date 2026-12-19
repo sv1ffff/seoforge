@@ -6,6 +6,8 @@ export default defineConfig({
     node: 'src/adapters/node.ts',
     next: 'src/adapters/next.ts',
     vite: 'src/adapters/vite.ts',
+    cli: 'src/cli.ts',
+    bin: 'src/bin.ts',
   },
   format: ['esm', 'cjs'],
   dts: true,
