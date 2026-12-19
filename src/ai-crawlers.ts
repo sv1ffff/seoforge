@@ -1,4 +1,4 @@
-import type { AiCrawlerPolicy, RobotsGroup } from './types.js';
+import type { AiCrawlerPolicy, AiCrawlerRule, RobotsGroup } from './types.js';
 
 export type CrawlerPurpose = 'training' | 'search' | 'user';
 
@@ -55,6 +55,22 @@ export function isAiCrawler(agent: string): boolean {
   return KNOWN.has(agent.trim().toLowerCase());
 }
 
+/** Every crawler a vendor runs, matched on the vendor name, case-insensitively. */
+export function crawlersForVendor(vendor: string): AiCrawler[] {
+  const wanted = vendor.trim().toLowerCase();
+  return AI_CRAWLERS.filter((crawler) => crawler.vendor.toLowerCase() === wanted);
+}
+
+/** The vendors this list knows, in the order they first appear. */
+export function aiCrawlerVendors(): string[] {
+  return [...new Set(AI_CRAWLERS.map((crawler) => crawler.vendor))];
+}
+
+/** Crawler tokens by what they do, e.g. every `training` crawler. */
+export function crawlersByPurpose(purpose: CrawlerPurpose): string[] {
+  return AI_CRAWLERS.filter((crawler) => crawler.purpose === purpose).map((crawler) => crawler.agent);
+}
+
 export interface AiCrawlerGroupSet {
   groups: RobotsGroup[];
   /** Set when the policy mentions a crawler this list does not know. */
@@ -87,21 +103,70 @@ function presetPolicy(policy: 'deny-training' | 'deny-all'): Record<string, 'all
 export function aiCrawlerGroups(policy: AiCrawlerPolicy | undefined): AiCrawlerGroupSet {
   if (!policy || policy === 'allow-all') return { groups: [], unknownAgents: [] };
 
-  const map = typeof policy === 'string' ? presetPolicy(policy) : policy;
+  const map: Record<string, AiCrawlerRule> = typeof policy === 'string' ? presetPolicy(policy) : policy;
   const allowed: string[] = [];
   const denied: string[] = [];
   const unknownAgents: string[] = [];
+  const detailed: RobotsGroup[] = [];
 
-  for (const [agent, rule] of Object.entries(map)) {
-    const name = agent.trim();
+  for (const [key, rule] of Object.entries(map)) {
+    const name = key.trim();
     if (!name) continue;
-    if (!isAiCrawler(name) && name !== '*') unknownAgents.push(name);
-    if (rule === 'deny') denied.push(name);
-    else allowed.push(name);
+
+    // A vendor name stands for every crawler that vendor runs.
+    const vendor = name === '*' ? [] : crawlersForVendor(name);
+    const agents = vendor.length > 0 ? vendor.map((crawler) => crawler.agent) : [name];
+    if (vendor.length === 0 && !isAiCrawler(name) && name !== '*') unknownAgents.push(name);
+
+    if (typeof rule === 'object') {
+      const group: RobotsGroup = { userAgent: agents };
+      if (rule.allow) group.allow = rule.allow;
+      if (rule.disallow) group.disallow = rule.disallow;
+      if (rule.crawlDelay !== undefined) group.crawlDelay = rule.crawlDelay;
+      detailed.push(group);
+      continue;
+    }
+
+    if (rule === 'deny') denied.push(...agents);
+    else allowed.push(...agents);
   }
 
   const groups: RobotsGroup[] = [];
   if (denied.length > 0) groups.push({ userAgent: denied, disallow: ['/'] });
   if (allowed.length > 0) groups.push({ userAgent: allowed, allow: ['/'] });
+  groups.push(...detailed);
   return { groups, unknownAgents };
+}
+
+export interface AiPolicySummary {
+  allowed: string[];
+  denied: string[];
+  /** Crawlers with their own path rules. */
+  custom: Array<{ agent: string; allow: string[]; disallow: string[] }>;
+}
+
+/**
+ * The same policy as a plain list, for the places that describe it in words
+ * instead of robots.txt: the generated llms.txt, the README, a report.
+ */
+export function aiPolicySummary(policy: AiCrawlerPolicy | undefined): AiPolicySummary {
+  const summary: AiPolicySummary = { allowed: [], denied: [], custom: [] };
+  if (!policy || policy === 'allow-all') return summary;
+
+  const map: Record<string, AiCrawlerRule> = typeof policy === 'string' ? presetPolicy(policy) : policy;
+  for (const [key, rule] of Object.entries(map)) {
+    const name = key.trim();
+    if (!name) continue;
+    const vendor = name === '*' ? [] : crawlersForVendor(name);
+    const agents = vendor.length > 0 ? vendor.map((crawler) => crawler.agent) : [name];
+
+    if (typeof rule === 'object') {
+      for (const agent of agents) summary.custom.push({ agent, allow: rule.allow ?? [], disallow: rule.disallow ?? [] });
+    } else if (rule === 'deny') {
+      summary.denied.push(...agents);
+    } else {
+      summary.allowed.push(...agents);
+    }
+  }
+  return summary;
 }

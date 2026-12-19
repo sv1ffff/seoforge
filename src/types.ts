@@ -94,7 +94,21 @@ export interface RobotsGroup {
  * - `deny-training`: block crawlers that collect training data, keep search and user-triggered fetchers open.
  * - `deny-all`: block every known AI crawler.
  */
-export type AiCrawlerPolicy = 'allow-all' | 'deny-training' | 'deny-all' | Record<string, 'allow' | 'deny'>;
+/** What one crawler may do. The object form carries its own path rules. */
+export type AiCrawlerRule =
+  | 'allow'
+  | 'deny'
+  | { allow?: string[]; disallow?: string[]; crawlDelay?: number };
+
+/**
+ * Per-crawler rules. Keys are crawler tokens (`GPTBot`) or vendor names
+ * (`OpenAI`), which expand to every crawler that vendor runs.
+ */
+export type AiCrawlerPolicy =
+  | 'allow-all'
+  | 'deny-training'
+  | 'deny-all'
+  | Record<string, AiCrawlerRule>;
 
 export interface RobotsOptions {
   /** Rules for everyone else. Defaults to `User-agent: *` + `Allow: /`. */
@@ -133,6 +147,11 @@ export interface LlmsOptions {
   sections?: LlmsSection[];
   /** Include pages that have no title. Default false. */
   includeUntitled?: boolean;
+  /**
+   * Add a "Crawler policy" section listing which crawlers may use the site,
+   * generated from the same `robots.ai` policy, so the two files cannot drift.
+   */
+  crawlerPolicy?: boolean;
 }
 
 export interface SiteInfo {

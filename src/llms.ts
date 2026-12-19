@@ -1,3 +1,4 @@
+import type { AiPolicySummary } from './ai-crawlers.js';
 import type { LlmsOptions, LlmsPage, LlmsSection, RouteEntry, SiteInfo } from './types.js';
 import { resolveUrl, toIsoDate } from './url.js';
 
@@ -5,6 +6,22 @@ export interface LlmsBuildOptions {
   site: SiteInfo;
   routes?: RouteEntry[];
   llms?: LlmsOptions;
+  /** Set by buildSeo from `robots.ai` when `llms.crawlerPolicy` is on. */
+  crawlerPolicy?: AiPolicySummary;
+}
+
+function crawlerPolicyLines(policy: AiPolicySummary): string[] {
+  const lines: string[] = ['', '## Crawler policy', ''];
+  if (policy.allowed.length > 0) lines.push(`- Allowed: ${policy.allowed.join(', ')}`);
+  if (policy.denied.length > 0) lines.push(`- Blocked: ${policy.denied.join(', ')}`);
+  for (const rule of policy.custom) {
+    const parts = [
+      ...(rule.allow.length > 0 ? [`allow ${rule.allow.join(', ')}`] : []),
+      ...(rule.disallow.length > 0 ? [`disallow ${rule.disallow.join(', ')}`] : []),
+    ];
+    lines.push(`- ${rule.agent}: ${parts.join('; ') || 'no path rules'}`);
+  }
+  return lines;
 }
 
 /** Routes to llms pages. Pages without a title are dropped unless asked for. */
@@ -90,6 +107,8 @@ export function buildLlmsTxt(options: LlmsBuildOptions): string {
     for (const page of section.pages) lines.push(renderLink(page));
   }
 
+  if (options.llms?.crawlerPolicy && options.crawlerPolicy) lines.push(...crawlerPolicyLines(options.crawlerPolicy));
+
   return `${lines.join('\n')}\n`;
 }
 
@@ -113,6 +132,8 @@ export function buildLlmsFullTxt(options: LlmsBuildOptions): string {
       if (page.content) lines.push('', page.content.trim());
     }
   }
+
+  if (options.llms?.crawlerPolicy && options.crawlerPolicy) lines.push('', '---', ...crawlerPolicyLines(options.crawlerPolicy));
 
   return `${lines.join('\n')}\n`;
 }

@@ -2,6 +2,7 @@ import type { BuildSeoOptions, JsonLdNode, SeoArtifacts, SiteInfo } from './type
 import { buildSitemapFiles } from './sitemap.js';
 import { buildRobotsWithMeta } from './robots.js';
 import { buildLlmsFullTxt, buildLlmsTxt } from './llms.js';
+import { aiPolicySummary } from './ai-crawlers.js';
 import { buildHead } from './head.js';
 import { jsonLdGraph, serializeJsonLd } from './jsonld/graph.js';
 import { organization, webSite } from './jsonld/schema.js';
@@ -70,8 +71,9 @@ export function buildSeo(options: BuildSeoOptions): SeoArtifacts {
     sitemaps: options.robots?.sitemaps ?? [sitemapUrl],
   });
 
-  const llmsTxt = buildLlmsTxt({ site, routes, llms: options.llms });
-  const llmsFullTxt = buildLlmsFullTxt({ site, routes, llms: options.llms });
+  const crawlerPolicy = options.llms?.crawlerPolicy ? aiPolicySummary(options.robots?.ai) : undefined;
+  const llmsTxt = buildLlmsTxt({ site, routes, llms: options.llms, ...(crawlerPolicy ? { crawlerPolicy } : {}) });
+  const llmsFullTxt = buildLlmsFullTxt({ site, routes, llms: options.llms, ...(crawlerPolicy ? { crawlerPolicy } : {}) });
 
   const nodes = siteGraphNodes(site, options);
   const graph = nodes.length > 0 ? jsonLdGraph(nodes) : undefined;
