@@ -146,6 +146,14 @@ export {
 export { auditSite, AUDIT_USER_AGENT } from './audit/index.js';
 export { compareAudits, formatComparison, type AuditComparison, type ScoreChange } from './audit/compare.js';
 export { scoreBadge, type BadgeOptions } from './badge.js';
+export {
+  INDEXNOW_ENDPOINT,
+  indexNowKeyFile,
+  isValidIndexNowKey,
+  submitIndexNow,
+  type IndexNowOptions,
+  type IndexNowResult,
+} from './indexnow.js';
 export { auditToHtml, auditToMarkdown, formatAudit } from './audit/report.js';
 export { scoreAudit } from './audit/score.js';
 export { parseDocument, countWords, jsonLdTypes, type ParsedDocument } from './audit/parse.js';

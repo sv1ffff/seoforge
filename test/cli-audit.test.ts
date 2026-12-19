@@ -291,6 +291,17 @@ describe('baseline, badge and regression flags', () => {
     expect(io.out.join('\n')).toContain('Regression: no');
   });
 
+  it('says where the baseline went, unless the output is json or quiet', async () => {
+    const dir = await tempDir();
+    const io = collector();
+    expect(await runCli(['audit', base, '--save-baseline', 'b1.json', '--max-pages', '1'], io, { cwd: dir })).toBe(0);
+    expect(io.out.join('\n')).toContain('wrote');
+
+    const quietIo = collector();
+    expect(await runCli(['audit', base, '--save-baseline', 'b2.json', '--json', '--max-pages', '1'], quietIo, { cwd: dir })).toBe(0);
+    expect(quietIo.out.join('\n')).not.toContain('wrote');
+  });
+
   it('writes an svg badge', async () => {
     const dir = await tempDir();
     const io = collector();
@@ -315,6 +326,15 @@ describe('baseline, badge and regression flags', () => {
     const code = await runCli(['audit', base, '--baseline', 'baseline.json', '--fail-on-regression', '--max-pages', '2'], io, { cwd: dir });
     expect(code).toBe(1);
     expect(io.err.join('\n')).toContain('regressed');
+  });
+
+  it('resolves absolute paths without a cwd', async () => {
+    const dir = await tempDir();
+    const io = collector();
+    const baselinePath = join(dir, 'absolute.json');
+    expect(await runCli(['audit', base, '--save-baseline', baselinePath, '--max-pages', '1', '--quiet'], io)).toBe(0);
+    expect(await runCli(['audit', base, '--baseline', baselinePath, '--max-pages', '1', '--quiet'], io)).toBe(0);
+    expect(JSON.parse(await readFile(baselinePath, 'utf8')).score.total).toBeGreaterThanOrEqual(0);
   });
 
   it('stops when the baseline cannot be read', async () => {

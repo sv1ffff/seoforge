@@ -10,6 +10,7 @@ import { auditSite } from './audit/index.js';
 import { auditToHtml, auditToMarkdown, formatAudit } from './audit/report.js';
 import { compareAudits, formatComparison } from './audit/compare.js';
 import { scoreBadge } from './badge.js';
+import { indexNowKeyFile, isValidIndexNowKey, submitIndexNow } from './indexnow.js';
 import type { AuditOptions, AuditReport } from './audit/types.js';
 
 const USAGE = `seoforge <command> [options]
@@ -30,6 +31,10 @@ Commands:
   init [--url <url>] [--out <file>] [--force]
       Write a starter seo.config.mjs, filled in from a live page when you give a URL.
 
+  indexnow <url...> --key <key> [--key-location <url>] [--host <host>] [--endpoint <url>] [--dry-run]
+      Tell IndexNow about pages that changed, so Bing and the rest fetch them now.
+      Host the key file first: the command prints the path and the contents.
+
   help
       Show this message.
 
@@ -38,6 +43,7 @@ Examples:
   npx seoforge build --config seo.config.mjs --out public
   npx seoforge audit https://example.com --min-score 80
   npx seoforge check https://example.com/pricing
+  npx seoforge indexnow https://example.com/new-page --key a1b2c3d4e5f60718
 `;
 
 export interface CliIo {
@@ -201,6 +207,55 @@ async function runAudit(args: string[], io: CliIo, options: CliOptions): Promise
     io.stderr(`seoforge: score ${report.score.total} is below the minimum of ${minScore}.`);
     return 1;
   }
+  return 0;
+}
+
+async function runIndexNow(args: string[], io: CliIo, options: CliOptions): Promise<number> {
+  const parsed = parseArgs({
+    args,
+    allowPositionals: true,
+    options: {
+      key: { type: 'string', short: 'k' },
+      'key-location': { type: 'string' },
+      host: { type: 'string' },
+      endpoint: { type: 'string' },
+      'dry-run': { type: 'boolean', default: false },
+    },
+  });
+
+  const key = parsed.values.key?.trim();
+  if (!key || !isValidIndexNowKey(key)) {
+    io.stderr('seoforge: indexnow needs --key with 8 to 128 characters: letters, digits or dashes.');
+    return 2;
+  }
+  if (parsed.positionals.length === 0) {
+    io.stderr('seoforge: indexnow needs at least one URL.');
+    return 2;
+  }
+
+  const keyFile = indexNowKeyFile(key);
+  io.stdout(`key file: ${keyFile.path} containing "${keyFile.body}"`);
+
+  if (parsed.values['dry-run']) {
+    io.stdout(`would submit ${parsed.positionals.length} URL(s) to ${parsed.values.endpoint ?? 'IndexNow'}`);
+    return 0;
+  }
+
+  const result = await submitIndexNow({
+    key,
+    urls: parsed.positionals,
+    ...(parsed.values['key-location'] ? { keyLocation: parsed.values['key-location'] } : {}),
+    ...(parsed.values.host ? { host: parsed.values.host } : {}),
+    ...(parsed.values.endpoint ? { endpoint: parsed.values.endpoint } : {}),
+    ...(options.fetch ? { fetch: options.fetch } : {}),
+  });
+
+  if (!result.ok) {
+    io.stderr(`seoforge: IndexNow refused the submission (${result.status}): ${result.error}`);
+    return 1;
+  }
+
+  io.stdout(`submitted ${result.submitted} URL(s) to ${result.endpoint} for ${result.host}`);
   return 0;
 }
 
@@ -421,6 +476,7 @@ export async function runCli(argv: string[], io: CliIo, options: CliOptions = {}
     if (command === 'check') return await runCheck(rest, io, options);
     if (command === 'audit') return await runAudit(rest, io, options);
     if (command === 'init') return await runInit(rest, io, options);
+    if (command === 'indexnow') return await runIndexNow(rest, io, options);
   } catch (error) {
     io.stderr(`seoforge: ${errorMessage(error)}`);
     return 2;
