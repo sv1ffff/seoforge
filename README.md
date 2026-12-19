@@ -4,6 +4,8 @@ Sitemaps, robots.txt, llms.txt, JSON-LD and head tags from one typed config.
 
 Every site ends up needing the same handful of files, and they are usually hand-written per project, then left to drift: a sitemap that still lists a deleted page, a canonical that lost its domain, hreflang tags pointing at each other in a loop. `seoforge` takes one description of your site and emits all of it, consistently, with checks that catch the mistakes that quietly cost traffic.
 
+It also checks live pages: `npx seoforge check https://example.com/pricing` fetches a URL and reports the canonical, hreflang, JSON-LD, robots and llms.txt problems it finds.
+
 Zero runtime dependencies. No config file to learn. Everything is a plain function that returns strings.
 
 ## Install
@@ -66,6 +68,33 @@ if (artifacts.issues.some((issue) => issue.severity === 'error')) {
 ```json
 { "scripts": { "build": "vite build && node scripts/seo.mjs" } }
 ```
+
+### The CLI
+
+```bash
+npx seoforge build --config seo.config.ts --out public
+npx seoforge check https://example.com/pricing
+```
+
+`build` reads a config file (default export, `seoConfig`, `config` or `seo`, or a function returning one), writes every artifact, prints the issues and exits 1 if any of them is an error. When the checks find an error it writes nothing, so a broken canonical cannot reach the next deploy; `--force` overrides that. Flags: `--config`, `--out`, `--json`, `--quiet`, `--force`.
+
+`check` fetches a live page and reports what is wrong with it, using the same validators as the build:
+
+```
+200 https://example.com/pricing
+  title: Pricing | Example
+  canonical: https://example.com/pricing
+  hreflang: en, ar, x-default
+  json-ld: 2 block(s)
+  robotsTxt: ok sitemaps: https://example.com/sitemap.xml; named agents: 3
+  sitemap: ok 128 URLs
+  llmsTxt: ok has a heading
+
+Issues:
+  WARNING CANONICAL_POINTS_ELSEWHERE: This page declares "https://example.com/pricing/" as its canonical, so this URL is a duplicate.
+```
+
+`--json` prints the whole report as JSON. Exit codes: 0 clean, 1 issues at error level, 2 the command could not run.
 
 ### Next.js App Router
 
@@ -190,6 +219,29 @@ Sitemap: https://harborlane.example/sitemap.xml
 
 `llms-full.txt` carries the same structure with each page's text inlined, for readers that want the whole thing in one file.
 
+### feed.xml
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>Harbor Lane Coffee</title>
+    <link>https://harborlane.example</link>
+    <description>Small-batch coffee roasted in Portsmouth, New Hampshire.</description>
+    <language>en-US</language>
+    <lastBuildDate>Thu, 17 Dec 2026 09:30:00 GMT</lastBuildDate>
+    <atom:link href="https://harborlane.example/feed.xml" rel="self" type="application/rss+xml" />
+    <item>
+      <title>Shop coffee</title>
+      <link>https://harborlane.example/shop</link>
+      <guid isPermaLink="true">https://harborlane.example/shop</guid>
+      <description>Single origin bags, blends and subscriptions.</description>
+      <pubDate>Thu, 17 Dec 2026 09:30:00 GMT</pubDate>
+    </item>
+  </channel>
+</rss>
+```
+
 ### JSON-LD
 
 ```json
@@ -264,17 +316,70 @@ Options: `siteUrl`, `routes`, `defaultChangefreq`, `defaultPriority`, `pretty` (
 
 `buildLlmsTxt({ site, routes, llms })` and `buildLlmsFullTxt(...)`. Pages without a title are skipped unless you set `llms.includeUntitled`. Sections come from `route.section`, in the order they first appear.
 
+### feed.xml
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>Harbor Lane Coffee</title>
+    <link>https://harborlane.example</link>
+    <description>Small-batch coffee roasted in Portsmouth, New Hampshire.</description>
+    <language>en-US</language>
+    <lastBuildDate>Thu, 17 Dec 2026 09:30:00 GMT</lastBuildDate>
+    <atom:link href="https://harborlane.example/feed.xml" rel="self" type="application/rss+xml" />
+    <item>
+      <title>Shop coffee</title>
+      <link>https://harborlane.example/shop</link>
+      <guid isPermaLink="true">https://harborlane.example/shop</guid>
+      <description>Single origin bags, blends and subscriptions.</description>
+      <pubDate>Thu, 17 Dec 2026 09:30:00 GMT</pubDate>
+    </item>
+  </channel>
+</rss>
+```
+
+### Feeds
+
+`buildRssFeed(options)` and `buildAtomFeed(options)` turn the same route list into a feed. Items are sorted newest first, undated routes are dropped unless you set `requireDate: false`, and `limit` caps the count.
+
+```ts
+import { buildRssFeed } from 'seoforge';
+
+const xml = buildRssFeed({
+  site,
+  routes,
+  feedUrl: '/feed.xml',
+  author: { name: 'Dana Whitfield', email: 'dana@harborlane.example' },
+});
+```
+
+`itemsFromRoutes(site, routes)` gives you the intermediate list if you want to filter or reorder it before building.
+
 ### JSON-LD
 
 Builders return plain objects, so you can spread them, store them, or assert on them in tests:
 
 ```ts
-import { organization, article, product, offer, faqPage, breadcrumbList, localBusiness, webSite } from 'seoforge';
+import {
+  organization,
+  webSite,
+  breadcrumbList,
+  article,
+  product,
+  offer,
+  faqPage,
+  localBusiness,
+  softwareApplication,
+  itemList,
+  event,
+  videoObject,
+} from 'seoforge';
 ```
 
 `jsonLdGraph([...nodes])` wraps them in one `@context` and merges nodes that share an `@id`. `serializeJsonLd(value)` escapes `<` so a string in your data can never close the script tag. `jsonLdScriptTag(value)` gives you the full tag.
 
-Every builder takes typed input: `Organization`, `WebSite`, `BreadcrumbList`, `Article` (plus `BlogPosting`, `NewsArticle`, `TechArticle`), `Product` with `Offer` and `AggregateRating`, `FAQPage`, and `LocalBusiness` with opening hours. Relative image and logo paths are resolved against the node's own URL.
+Every builder takes typed input: `Organization` with `logo`, `sameAs` and founders, `WebSite`, `BreadcrumbList`, `Article` (plus `BlogPosting`, `NewsArticle`, `TechArticle`), `Product` with `Offer` and `AggregateRating`, `FAQPage`, `LocalBusiness` with opening hours, `SoftwareApplication` (or `WebApplication` / `MobileApplication`), `ItemList`, `Event` with performers and offers, and `VideoObject`. Relative image and logo paths are resolved against the node's own URL.
 
 ### Head tags
 
@@ -304,6 +409,167 @@ Every builder takes typed input: `Organization`, `WebSite`, `BreadcrumbList`, `A
 | `OG_IMAGE_MISSING` | Links that will share as a blank card. |
 
 There are a dozen more at `info` level. Nothing throws: `buildSeo` puts the results on `artifacts.issues` and leaves the decision to you.
+
+## Other frameworks
+
+`buildSeo` is a pure function, so anything with a build step can call it. These are the four patterns people ask about most.
+
+**Astro.** Generate the files in `astro:build:done`, which gives you the output directory.
+
+```ts
+// astro.config.mjs
+import { defineConfig } from 'astro/config';
+import { generateSeo } from 'seoforge/node';
+import { seoConfig } from './src/seo.mjs';
+
+export default defineConfig({
+  integrations: [
+    {
+      name: 'seoforge',
+      hooks: {
+        'astro:build:done': async ({ dir }) => {
+          await generateSeo({ ...seoConfig, outDir: new URL('.', dir).pathname });
+        },
+      },
+    },
+  ],
+});
+```
+
+**Remix.** Add the files to `public/` in a build script, and return the head tags from a `meta` export.
+
+```ts
+// app/root.tsx
+import type { MetaFunction } from '@remix-run/node';
+import { buildHead } from 'seoforge';
+import { seoConfig } from '~/seo';
+
+export const meta: MetaFunction = ({ location }) => {
+  const head = buildHead({ site: seoConfig.site, page: { url: location.pathname, title: seoConfig.site.name } });
+  return [
+    { title: head.title },
+    ...head.tags
+      .filter((tag) => tag.tag === 'meta' && tag.content)
+      .map((tag) => (tag.name ? { name: tag.name, content: tag.content! } : { property: tag.property!, content: tag.content! })),
+  ];
+};
+```
+
+```json
+{ "scripts": { "build": "remix build && node scripts/seo.mjs" } }
+```
+
+**Nuxt.** Write the files in a Nitro `prerender:done` hook, and use the same config for `useSeoMeta`.
+
+```ts
+// nuxt.config.ts
+import { generateSeo } from 'seoforge/node';
+import { seoConfig } from './seo.config';
+
+export default defineNuxtConfig({
+  hooks: {
+    'nitro:build:public-assets': async (nitro) => {
+      await generateSeo({ ...seoConfig, outDir: nitro.options.output.publicDir });
+    },
+  },
+});
+```
+
+**SvelteKit.** Write the files from `prerender` output, or serve them as routes if you are on an adapter that cannot write static files.
+
+```ts
+// src/routes/sitemap.xml/+server.ts
+import { sitemapHandler } from 'seoforge/next';
+import { seoConfig } from '$lib/seo';
+
+export const GET = sitemapHandler(seoConfig);
+```
+
+The handler returns a standard `Response`, which SvelteKit accepts unchanged. The same works for `robots.txt` and `llms.txt`.
+
+## Recipes
+
+### A multi-language site
+
+Give every translated page its own route and point the alternates at each other, including the page itself.
+
+```ts
+const locales = ['en', 'ar', 'x-default'];
+
+function alternates(paths: Record<string, string>) {
+  return Object.fromEntries(locales.map((locale) => [locale, paths[locale] ?? paths.en]));
+}
+
+const routes = [
+  { url: '/pricing', title: 'Pricing', lastmod: '2026-12-18', alternates: alternates({ en: '/pricing', ar: '/ar/pricing' }) },
+  { url: '/ar/pricing', title: 'الأسعار', lastmod: '2026-12-18', alternates: alternates({ en: '/pricing', ar: '/ar/pricing' }) },
+];
+```
+
+The validator fails the build when a page's hreflang set does not include itself, which is the mistake that makes Google drop the whole set.
+
+### Product pages
+
+One `Product` node per page, with the offer carrying the price, currency and availability. Keep `sku` stable, because it is how a merchant feed matches the page.
+
+```ts
+buildSeo({
+  site,
+  routes: products.map((product) => ({
+    url: `/shop/${product.slug}`,
+    title: product.name,
+    description: product.summary,
+    lastmod: product.updatedAt,
+    images: product.photos.map((photo) => ({ url: photo.url, title: photo.alt })),
+  })),
+  page: { url: `/shop/${product.slug}`, title: product.name, type: 'product' },
+  graph: [
+    product({
+      name: product.name,
+      url: `${site.url}/shop/${product.slug}`,
+      sku: product.sku,
+      image: product.photos.map((photo) => photo.url),
+      brand: site.name,
+      offers: {
+        price: product.price,
+        priceCurrency: 'USD',
+        availability: product.inStock ? 'InStock' : 'OutOfStock',
+        url: `${site.url}/shop/${product.slug}`,
+      },
+    }),
+  ],
+});
+```
+
+### A blog with honest lastmod dates
+
+Read the dates from your content files. A `lastmod` that moves on every deploy teaches crawlers to ignore the field.
+
+```ts
+const routes = posts.map((post) => ({
+  url: `/blog/${post.slug}`,
+  title: post.title,
+  description: post.excerpt,
+  lastmod: post.updated ?? post.published,
+  section: 'Posts',
+  content: post.body,
+}));
+```
+
+### Block AI training without disappearing from answers
+
+```ts
+buildSeo({
+  site,
+  routes,
+  robots: {
+    ai: 'deny-training',
+    rules: [{ userAgent: '*', allow: ['/'], disallow: ['/admin', '/cart', '/api'] }],
+  },
+});
+```
+
+That blocks GPTBot, ClaudeBot, CCBot, Google-Extended and the rest of the training crawlers, while leaving OAI-SearchBot, ChatGPT-User, Claude-User, PerplexityBot, Perplexity-User, DuckAssistBot and the search engines allowed. If you would rather block everything, `ai: 'deny-all'` does that, and `ai: { GPTBot: 'deny', PerplexityBot: 'allow' }` covers the in-between cases.
 
 ## What AEO and GEO actually do
 
