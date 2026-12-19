@@ -1,0 +1,233 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`buildSeo > matches the expected artifacts 1`] = `
+{
+  "head": "<title>Shop coffee | Harbor Lane Coffee</title>
+<meta name="description" content="Single origin bags, blends and subscriptions, roasted to order." />
+<link rel="canonical" href="https://harborlane.example/shop" />
+<link rel="alternate" href="https://harborlane.example/shop" hreflang="en" />
+<link rel="alternate" href="https://harborlane.example/ar/shop" hreflang="ar" />
+<link rel="alternate" href="https://harborlane.example/shop" hreflang="x-default" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Harbor Lane Coffee" />
+<meta property="og:title" content="Shop coffee | Harbor Lane Coffee" />
+<meta property="og:description" content="Single origin bags, blends and subscriptions, roasted to order." />
+<meta property="og:url" content="https://harborlane.example/shop" />
+<meta property="og:locale" content="en_US" />
+<meta property="og:locale:alternate" content="ar" />
+<meta property="og:image" content="https://harborlane.example/images/shop-hero.jpg" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="Coffee bags on a shelf" />
+<meta property="og:image:type" content="image/jpeg" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:site" content="@harborlane" />
+<meta name="twitter:title" content="Shop coffee | Harbor Lane Coffee" />
+<meta name="twitter:description" content="Single origin bags, blends and subscriptions, roasted to order." />
+<meta name="twitter:image" content="https://harborlane.example/images/shop-hero.jpg" />
+<meta name="twitter:image:alt" content="Coffee bags on a shelf" />
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />",
+  "jsonLd": "{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://harborlane.example#organization",
+      "name": "Harbor Lane Coffee",
+      "url": "https://harborlane.example",
+      "logo": "https://harborlane.example/images/logo.png",
+      "description": "Small-batch coffee roasted in Portsmouth, New Hampshire, shipped the day it is roasted.",
+      "sameAs": [
+        "https://instagram.com/harborlane",
+        "https://github.com/harborlane"
+      ],
+      "email": "hello@harborlane.example",
+      "telephone": "+1-603-555-0142",
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "12 Harbor Lane",
+        "addressLocality": "Portsmouth",
+        "addressRegion": "NH",
+        "postalCode": "03801",
+        "addressCountry": "US"
+      }
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://harborlane.example#website",
+      "name": "Harbor Lane Coffee",
+      "url": "https://harborlane.example",
+      "description": "Small-batch coffee roasted in Portsmouth, New Hampshire, shipped the day it is roasted.",
+      "inLanguage": "en-US"
+    }
+  ]
+}",
+  "llmsFullTxt": "# Harbor Lane Coffee
+
+> Small-batch coffee roasted in Portsmouth, New Hampshire, shipped the day it is roasted.
+
+Prices are in USD. Wholesale enquiries go to the email above.
+
+---
+
+## Pages
+
+### [Harbor Lane Coffee](https://harborlane.example/)
+
+Last updated: 2026-12-18
+
+Small-batch coffee roasted in Portsmouth, New Hampshire.
+
+---
+
+## Shop
+
+### [Shop coffee](https://harborlane.example/shop)
+
+Last updated: 2026-12-17T09:30:00.000Z
+
+Single origin bags, blends and subscriptions.
+
+### [Ethiopia Guji](https://harborlane.example/shop/ethiopia-guji)
+
+Last updated: 2026-12-16
+
+Washed heirloom lots from Guji, roasted for filter.
+
+### [المتجر](https://harborlane.example/ar/shop)
+
+Last updated: 2026-12-17
+
+أكياس قهوة من أصل واحد وخلطات واشتراكات.
+
+---
+
+## Company
+
+### [About the roastery](https://harborlane.example/about)
+
+Last updated: 2026-11-02
+
+A two-person roastery on the seacoast, open since 2019.
+
+Harbor Lane started in a garage in 2019 with a 1kg sample roaster.
+Today the roastery is on Harbor Lane, next to the fish pier.
+
+### [Visit the cafe](https://harborlane.example/visit)
+
+Last updated: 2026-12-01
+
+Hours, parking and what is on the bar this week.
+",
+  "llmsTxt": "# Harbor Lane Coffee
+
+> Small-batch coffee roasted in Portsmouth, New Hampshire, shipped the day it is roasted.
+
+Prices are in USD. Wholesale enquiries go to the email above.
+
+## Pages
+
+- [Harbor Lane Coffee](https://harborlane.example/): Small-batch coffee roasted in Portsmouth, New Hampshire.
+
+## Shop
+
+- [Shop coffee](https://harborlane.example/shop): Single origin bags, blends and subscriptions.
+- [Ethiopia Guji](https://harborlane.example/shop/ethiopia-guji): Washed heirloom lots from Guji, roasted for filter.
+- [المتجر](https://harborlane.example/ar/shop): أكياس قهوة من أصل واحد وخلطات واشتراكات.
+
+## Company
+
+- [About the roastery](https://harborlane.example/about): A two-person roastery on the seacoast, open since 2019.
+- [Visit the cafe](https://harborlane.example/visit): Hours, parking and what is on the bar this week.
+",
+  "robots": "# robots.txt for https://harborlane.example
+
+# AI crawlers
+# training crawlers blocked, search and user-request fetchers allowed
+
+User-agent: GPTBot
+User-agent: ClaudeBot
+User-agent: anthropic-ai
+User-agent: Google-Extended
+User-agent: Applebot-Extended
+User-agent: CCBot
+User-agent: Bytespider
+User-agent: Amazonbot
+User-agent: meta-externalagent
+User-agent: cohere-ai
+User-agent: Diffbot
+User-agent: ImagesiftBot
+User-agent: Timpibot
+User-agent: PanguBot
+User-agent: Ai2Bot
+User-agent: Omgilibot
+Disallow: /
+
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: Claude-SearchBot
+User-agent: Claude-User
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+User-agent: YouBot
+User-agent: DuckAssistBot
+User-agent: MistralAI-User
+Allow: /
+
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /cart
+
+Sitemap: https://harborlane.example/sitemap.xml
+",
+  "sitemap": "<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+<url>
+  <loc>https://harborlane.example/</loc>
+  <lastmod>2026-12-18</lastmod>
+  <changefreq>weekly</changefreq>
+  <priority>1.0</priority>
+</url>
+<url>
+  <loc>https://harborlane.example/shop</loc>
+  <lastmod>2026-12-17T09:30:00.000Z</lastmod>
+  <changefreq>daily</changefreq>
+  <priority>0.9</priority>
+  <xhtml:link rel="alternate" hreflang="en" href="https://harborlane.example/shop"/>
+  <xhtml:link rel="alternate" hreflang="ar" href="https://harborlane.example/ar/shop"/>
+  <xhtml:link rel="alternate" hreflang="x-default" href="https://harborlane.example/shop"/>
+  <image:image>
+    <image:loc>https://harborlane.example/images/shop-hero.jpg</image:loc>
+    <image:title>Bags of coffee on a shelf</image:title>
+    <image:caption>Roasted this week</image:caption>
+  </image:image>
+  <image:image>
+    <image:loc>https://harborlane.example/images/grinder.jpg</image:loc>
+    <image:title>Burr grinder</image:title>
+  </image:image>
+</url>
+<url>
+  <loc>https://harborlane.example/shop/ethiopia-guji</loc>
+  <lastmod>2026-12-16</lastmod>
+  <priority>0.8</priority>
+</url>
+<url>
+  <loc>https://harborlane.example/ar/shop</loc>
+  <lastmod>2026-12-17</lastmod>
+  <xhtml:link rel="alternate" hreflang="en" href="https://harborlane.example/shop"/>
+  <xhtml:link rel="alternate" hreflang="ar" href="https://harborlane.example/ar/shop"/>
+  <xhtml:link rel="alternate" hreflang="x-default" href="https://harborlane.example/shop"/>
+</url>
+<url>
+  <loc>https://harborlane.example/about</loc>
+  <lastmod>2026-11-02</lastmod>
+</url>
+<url>
+  <loc>https://harborlane.example/visit</loc>
+  <lastmod>2026-12-01</lastmod>
+</url>
+</urlset>
+",
+}
+`;

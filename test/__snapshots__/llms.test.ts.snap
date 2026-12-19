@@ -1,0 +1,85 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`buildLlmsFullTxt > matches the expected document 1`] = `
+"# Harbor Lane Coffee
+
+> Small-batch coffee roasted in Portsmouth, New Hampshire, shipped the day it is roasted.
+
+Prices are in USD. Wholesale enquiries go to the email above.
+
+---
+
+## Pages
+
+### [Harbor Lane Coffee](https://harborlane.example/)
+
+Last updated: 2026-12-18
+
+Small-batch coffee roasted in Portsmouth, New Hampshire.
+
+---
+
+## Shop
+
+### [Shop coffee](https://harborlane.example/shop)
+
+Last updated: 2026-12-17T09:30:00.000Z
+
+Single origin bags, blends and subscriptions.
+
+### [Ethiopia Guji](https://harborlane.example/shop/ethiopia-guji)
+
+Last updated: 2026-12-16
+
+Washed heirloom lots from Guji, roasted for filter.
+
+### [المتجر](https://harborlane.example/ar/shop)
+
+Last updated: 2026-12-17
+
+أكياس قهوة من أصل واحد وخلطات واشتراكات.
+
+---
+
+## Company
+
+### [About the roastery](https://harborlane.example/about)
+
+Last updated: 2026-11-02
+
+A two-person roastery on the seacoast, open since 2019.
+
+Harbor Lane started in a garage in 2019 with a 1kg sample roaster.
+Today the roastery is on Harbor Lane, next to the fish pier.
+
+### [Visit the cafe](https://harborlane.example/visit)
+
+Last updated: 2026-12-01
+
+Hours, parking and what is on the bar this week.
+"
+`;
+
+exports[`buildLlmsTxt > matches the expected document 1`] = `
+"# Harbor Lane Coffee
+
+> Small-batch coffee roasted in Portsmouth, New Hampshire, shipped the day it is roasted.
+
+Prices are in USD. Wholesale enquiries go to the email above.
+
+## Pages
+
+- [Harbor Lane Coffee](https://harborlane.example/): Small-batch coffee roasted in Portsmouth, New Hampshire.
+
+## Shop
+
+- [Shop coffee](https://harborlane.example/shop): Single origin bags, blends and subscriptions.
+- [Ethiopia Guji](https://harborlane.example/shop/ethiopia-guji): Washed heirloom lots from Guji, roasted for filter.
+- [المتجر](https://harborlane.example/ar/shop): أكياس قهوة من أصل واحد وخلطات واشتراكات.
+
+## Company
+
+- [About the roastery](https://harborlane.example/about): A two-person roastery on the seacoast, open since 2019.
+- [Visit the cafe](https://harborlane.example/visit): Hours, parking and what is on the bar this week.
+"
+`;

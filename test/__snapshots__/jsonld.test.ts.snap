@@ -1,0 +1,196 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`article > matches the expected node 1`] = `
+{
+  "@id": "https://harborlane.example/blog/washed-ethiopian#article",
+  "@type": "Article",
+  "author": {
+    "@id": "https://harborlane.example/about#person",
+    "@type": "Person",
+    "name": "Dana Whitfield",
+    "url": "https://harborlane.example/about",
+  },
+  "dateModified": "2026-12-02T10:00:00Z",
+  "datePublished": "2026-11-20",
+  "headline": "How we roast a washed Ethiopian lot",
+  "image": [
+    "https://harborlane.example/images/roast.jpg",
+  ],
+  "keywords": "roasting, ethiopia",
+  "mainEntityOfPage": {
+    "@id": "https://harborlane.example/blog/washed-ethiopian",
+    "@type": "WebPage",
+  },
+  "publisher": {
+    "@id": "https://harborlane.example#organization",
+    "@type": "Organization",
+    "address": {
+      "@type": "PostalAddress",
+      "addressCountry": "US",
+      "addressLocality": "Portsmouth",
+      "addressRegion": "NH",
+      "postalCode": "03801",
+      "streetAddress": "12 Harbor Lane",
+    },
+    "email": "hello@harborlane.example",
+    "founder": [
+      {
+        "@type": "Person",
+        "name": "Dana Whitfield",
+      },
+    ],
+    "logo": "https://harborlane.example/images/logo.png",
+    "name": "Harbor Lane Coffee",
+    "sameAs": [
+      "https://instagram.com/harborlane",
+      "https://github.com/harborlane",
+    ],
+    "telephone": "+1-603-555-0142",
+    "url": "https://harborlane.example",
+  },
+  "url": "https://harborlane.example/blog/washed-ethiopian",
+}
+`;
+
+exports[`breadcrumbList and faqPage > matches the expected FAQ node 1`] = `
+{
+  "@id": "https://harborlane.example/faq#faq",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Not yet, only within the US.",
+      },
+      "name": "Do you ship internationally?",
+    },
+    {
+      "@type": "Question",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "It ships within two days of roasting.",
+      },
+      "name": "How fresh is the coffee?",
+    },
+  ],
+}
+`;
+
+exports[`localBusiness > matches the expected node 1`] = `
+{
+  "@id": "https://harborlane.example#localbusiness",
+  "@type": "CafeOrCoffeeShop",
+  "address": {
+    "@type": "PostalAddress",
+    "addressCountry": "US",
+    "addressLocality": "Portsmouth",
+    "addressRegion": "NH",
+    "postalCode": "03801",
+    "streetAddress": "12 Harbor Lane",
+  },
+  "geo": {
+    "@type": "GeoCoordinates",
+    "latitude": 43.0718,
+    "longitude": -70.7626,
+  },
+  "name": "Harbor Lane Coffee",
+  "openingHoursSpecification": [
+    {
+      "@type": "OpeningHoursSpecification",
+      "closes": "17:00",
+      "dayOfWeek": [
+        "https://schema.org/Monday",
+        "https://schema.org/Tuesday",
+        "https://schema.org/Wednesday",
+      ],
+      "opens": "07:00",
+    },
+  ],
+  "priceRange": "$$",
+  "telephone": "+1-603-555-0142",
+  "url": "https://harborlane.example",
+}
+`;
+
+exports[`organization > matches the expected node 1`] = `
+{
+  "@id": "https://harborlane.example#organization",
+  "@type": "Organization",
+  "address": {
+    "@type": "PostalAddress",
+    "addressCountry": "US",
+    "addressLocality": "Portsmouth",
+    "addressRegion": "NH",
+    "postalCode": "03801",
+    "streetAddress": "12 Harbor Lane",
+  },
+  "email": "hello@harborlane.example",
+  "founder": [
+    {
+      "@type": "Person",
+      "name": "Dana Whitfield",
+    },
+  ],
+  "logo": "https://harborlane.example/images/logo.png",
+  "name": "Harbor Lane Coffee",
+  "sameAs": [
+    "https://instagram.com/harborlane",
+    "https://github.com/harborlane",
+  ],
+  "telephone": "+1-603-555-0142",
+  "url": "https://harborlane.example",
+}
+`;
+
+exports[`product and offer > matches the expected node 1`] = `
+{
+  "@id": "https://harborlane.example/shop/ethiopia-guji#product",
+  "@type": "Product",
+  "aggregateRating": {
+    "@type": "AggregateRating",
+    "ratingValue": 4.8,
+    "reviewCount": 42,
+  },
+  "brand": {
+    "@type": "Brand",
+    "name": "Harbor Lane",
+  },
+  "description": "Washed heirloom lots from Guji, roasted for filter.",
+  "image": [
+    "https://harborlane.example/images/guji.jpg",
+  ],
+  "name": "Ethiopia Guji",
+  "offers": [
+    {
+      "@id": "https://harborlane.example/shop/ethiopia-guji#offer",
+      "@type": "Offer",
+      "availability": "https://schema.org/InStock",
+      "price": "18.50",
+      "priceCurrency": "USD",
+      "url": "https://harborlane.example/shop/ethiopia-guji",
+    },
+  ],
+  "sku": "HL-GUJI-250",
+  "url": "https://harborlane.example/shop/ethiopia-guji",
+}
+`;
+
+exports[`webSite > matches the expected node 1`] = `
+{
+  "@id": "https://harborlane.example#website",
+  "@type": "WebSite",
+  "description": "Small-batch coffee roasted in Portsmouth, New Hampshire, shipped the day it is roasted.",
+  "inLanguage": "en-US",
+  "name": "Harbor Lane Coffee",
+  "potentialAction": {
+    "@type": "SearchAction",
+    "query-input": "required name=search_term_string",
+    "target": {
+      "@type": "EntryPoint",
+      "urlTemplate": "https://harborlane.example/search?q={search_term_string}",
+    },
+  },
+  "url": "https://harborlane.example",
+}
+`;

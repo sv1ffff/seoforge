@@ -1,0 +1,168 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`buildHead > matches the expected tags 1`] = `
+{
+  "alternates": {
+    "ar": "https://harborlane.example/ar/shop",
+    "en": "https://harborlane.example/shop",
+    "x-default": "https://harborlane.example/shop",
+  },
+  "canonical": "https://harborlane.example/shop",
+  "html": "<title>Shop coffee | Harbor Lane Coffee</title>
+<meta name="description" content="Single origin bags, blends and subscriptions, roasted to order." />
+<link rel="canonical" href="https://harborlane.example/shop" />
+<link rel="alternate" href="https://harborlane.example/shop" hreflang="en" />
+<link rel="alternate" href="https://harborlane.example/ar/shop" hreflang="ar" />
+<link rel="alternate" href="https://harborlane.example/shop" hreflang="x-default" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Harbor Lane Coffee" />
+<meta property="og:title" content="Shop coffee | Harbor Lane Coffee" />
+<meta property="og:description" content="Single origin bags, blends and subscriptions, roasted to order." />
+<meta property="og:url" content="https://harborlane.example/shop" />
+<meta property="og:locale" content="en_US" />
+<meta property="og:locale:alternate" content="ar" />
+<meta property="og:image" content="https://harborlane.example/images/shop-hero.jpg" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="Coffee bags on a shelf" />
+<meta property="og:image:type" content="image/jpeg" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:site" content="@harborlane" />
+<meta name="twitter:title" content="Shop coffee | Harbor Lane Coffee" />
+<meta name="twitter:description" content="Single origin bags, blends and subscriptions, roasted to order." />
+<meta name="twitter:image" content="https://harborlane.example/images/shop-hero.jpg" />
+<meta name="twitter:image:alt" content="Coffee bags on a shelf" />
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />",
+  "robots": "index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1",
+  "tags": [
+    {
+      "content": "Shop coffee | Harbor Lane Coffee",
+      "tag": "title",
+    },
+    {
+      "content": "Single origin bags, blends and subscriptions, roasted to order.",
+      "name": "description",
+      "tag": "meta",
+    },
+    {
+      "href": "https://harborlane.example/shop",
+      "rel": "canonical",
+      "tag": "link",
+    },
+    {
+      "href": "https://harborlane.example/shop",
+      "hreflang": "en",
+      "rel": "alternate",
+      "tag": "link",
+    },
+    {
+      "href": "https://harborlane.example/ar/shop",
+      "hreflang": "ar",
+      "rel": "alternate",
+      "tag": "link",
+    },
+    {
+      "href": "https://harborlane.example/shop",
+      "hreflang": "x-default",
+      "rel": "alternate",
+      "tag": "link",
+    },
+    {
+      "content": "website",
+      "property": "og:type",
+      "tag": "meta",
+    },
+    {
+      "content": "Harbor Lane Coffee",
+      "property": "og:site_name",
+      "tag": "meta",
+    },
+    {
+      "content": "Shop coffee | Harbor Lane Coffee",
+      "property": "og:title",
+      "tag": "meta",
+    },
+    {
+      "content": "Single origin bags, blends and subscriptions, roasted to order.",
+      "property": "og:description",
+      "tag": "meta",
+    },
+    {
+      "content": "https://harborlane.example/shop",
+      "property": "og:url",
+      "tag": "meta",
+    },
+    {
+      "content": "en_US",
+      "property": "og:locale",
+      "tag": "meta",
+    },
+    {
+      "content": "ar",
+      "property": "og:locale:alternate",
+      "tag": "meta",
+    },
+    {
+      "content": "https://harborlane.example/images/shop-hero.jpg",
+      "property": "og:image",
+      "tag": "meta",
+    },
+    {
+      "content": "1200",
+      "property": "og:image:width",
+      "tag": "meta",
+    },
+    {
+      "content": "630",
+      "property": "og:image:height",
+      "tag": "meta",
+    },
+    {
+      "content": "Coffee bags on a shelf",
+      "property": "og:image:alt",
+      "tag": "meta",
+    },
+    {
+      "content": "image/jpeg",
+      "property": "og:image:type",
+      "tag": "meta",
+    },
+    {
+      "content": "summary_large_image",
+      "name": "twitter:card",
+      "tag": "meta",
+    },
+    {
+      "content": "@harborlane",
+      "name": "twitter:site",
+      "tag": "meta",
+    },
+    {
+      "content": "Shop coffee | Harbor Lane Coffee",
+      "name": "twitter:title",
+      "tag": "meta",
+    },
+    {
+      "content": "Single origin bags, blends and subscriptions, roasted to order.",
+      "name": "twitter:description",
+      "tag": "meta",
+    },
+    {
+      "content": "https://harborlane.example/images/shop-hero.jpg",
+      "name": "twitter:image",
+      "tag": "meta",
+    },
+    {
+      "content": "Coffee bags on a shelf",
+      "name": "twitter:image:alt",
+      "tag": "meta",
+    },
+    {
+      "content": "index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1",
+      "name": "robots",
+      "tag": "meta",
+    },
+  ],
+  "title": "Shop coffee | Harbor Lane Coffee",
+}
+`;
