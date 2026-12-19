@@ -1,5 +1,10 @@
 # seoforge
 
+## 0.6.2
+
+- **The release scripts have types.** `scripts/release-notes.mjs` now ships a declaration file, so the test that imports it typechecks. 0.6.1 could not publish because of it: `tsc` failed on the import, and both CI and the release run stop there.
+- **Tests.** 868 tests, 100% statement, branch, function and line coverage across `src`.
+
 ## 0.6.1
 
 - **Every published version gets a GitHub release.** The release workflow now creates a release for each version changesets publishes, using the tag that already exists and the matching section of this changelog as the body. An existing release is updated rather than failing, so a re-run is safe.
