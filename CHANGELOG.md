@@ -1,5 +1,13 @@
 # seoforge
 
+## 0.6.1
+
+- **Every published version gets a GitHub release.** The release workflow now creates a release for each version changesets publishes, using the tag that already exists and the matching section of this changelog as the body. An existing release is updated rather than failing, so a re-run is safe.
+- **A backfill for the versions that came before.** A new `Releases` workflow, run from the Actions tab, walks every tag and creates a release for each one that does not have one yet. It is safe to run more than once.
+- **The changelog cannot fall behind the version again.** A test fails if `CHANGELOG.md` has no section for the version in `package.json`, if the newest heading is not that version, or if any version heading has an empty body. A version bump without its entry now breaks CI before it can ship.
+- **Coverage is enforced, not just reported.** `vitest` now fails when statements, branches, functions or lines drop below 100%. The release and build scripts are excluded from the report because they never ship, and are tested through their exports and by running them.
+- **Tests.** 868 tests, 100% statement, branch, function and line coverage across `src`.
+
 ## 0.6.0
 
 - **Setup prompts for AI coding tools.** Five prompts you paste into Codex, Claude, Gemini or Antigravity, opencode, or any other tool, each one telling it to read the README first, install the package, run `seoforge init --url`, detect the framework the project actually uses and wire the matching adapter, confirm the build emits the sitemap, robots.txt, llms.txt and head tags with a canonical on every page, audit the preview and fix every error, then show the diff and the score before and after. They are written per tool rather than duplicated: Codex is told to work in the repo and run commands itself, Claude to explore first and finish in one session, Gemini and Antigravity to check the built pages in a browser, opencode to keep the change reviewable. The prompts are in the README and in `docs/ai-prompts.md`, and a test compares the two blocks so they cannot drift.
