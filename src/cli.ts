@@ -11,6 +11,7 @@ import { auditToHtml, auditToMarkdown, formatAudit } from './audit/report.js';
 import { compareAudits, formatComparison } from './audit/compare.js';
 import { scoreBadge } from './badge.js';
 import { indexNowKeyFile, isValidIndexNowKey, submitIndexNow } from './indexnow.js';
+import { explainRule, formatRule, listRules } from './catalog.js';
 import type { AuditOptions, AuditReport } from './audit/types.js';
 
 const USAGE = `seoforge <command> [options]
@@ -31,6 +32,10 @@ Commands:
   init [--url <url>] [--out <file>] [--force]
       Write a starter seo.config.mjs, filled in from a live page when you give a URL.
 
+  explain <rule> [--list] [--json]
+      Explain what a rule means, why it matters and how to fix it.
+      With --list, print every rule code the package knows.
+
   indexnow <url...> --key <key> [--key-location <url>] [--host <host>] [--endpoint <url>] [--dry-run]
       Tell IndexNow about pages that changed, so Bing and the rest fetch them now.
       Host the key file first: the command prints the path and the contents.
@@ -44,6 +49,7 @@ Examples:
   npx seoforge audit https://example.com --min-score 80
   npx seoforge check https://example.com/pricing
   npx seoforge indexnow https://example.com/new-page --key a1b2c3d4e5f60718
+  npx seoforge explain CANONICAL_MISSING
 `;
 
 export interface CliIo {
@@ -207,6 +213,34 @@ async function runAudit(args: string[], io: CliIo, options: CliOptions): Promise
     io.stderr(`seoforge: score ${report.score.total} is below the minimum of ${minScore}.`);
     return 1;
   }
+  return 0;
+}
+
+async function runExplain(args: string[], io: CliIo): Promise<number> {
+  const parsed = parseArgs({
+    args,
+    allowPositionals: true,
+    options: { list: { type: 'boolean', default: false }, json: { type: 'boolean', default: false } },
+  });
+
+  if (parsed.values.list || parsed.positionals.length === 0) {
+    const rules = listRules();
+    if (parsed.values.json) {
+      io.stdout(JSON.stringify(rules, null, 2));
+      return 0;
+    }
+    for (const rule of rules) io.stdout(`${rule.code.padEnd(30)} ${rule.what}`);
+    return 0;
+  }
+
+  const code = parsed.positionals[0]!;
+  const doc = explainRule(code);
+  if (!doc) {
+    io.stderr(`seoforge: no rule called "${code}". Run "seoforge explain --list" to see every code.`);
+    return 2;
+  }
+
+  io.stdout(parsed.values.json ? JSON.stringify(doc, null, 2) : formatRule(doc));
   return 0;
 }
 
@@ -477,6 +511,7 @@ export async function runCli(argv: string[], io: CliIo, options: CliOptions = {}
     if (command === 'audit') return await runAudit(rest, io, options);
     if (command === 'init') return await runInit(rest, io, options);
     if (command === 'indexnow') return await runIndexNow(rest, io, options);
+    if (command === 'explain') return await runExplain(rest, io);
   } catch (error) {
     io.stderr(`seoforge: ${errorMessage(error)}`);
     return 2;
