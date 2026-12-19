@@ -136,6 +136,25 @@ export {
 } from './og/index.js';
 export { lintHtml, formatLint, type LintOptions } from './lint.js';
 export { explainRule, formatRule, listRules, type RuleDoc } from './catalog.js';
+export {
+  SearchConsoleError,
+  createSearchConsoleClient,
+  fetchAccessToken,
+  findOpportunities,
+  summarizePerformance,
+  type Opportunity,
+  type OpportunityKind,
+  type OpportunityOptions,
+  type PerformanceSummary,
+  type SearchAnalyticsQuery,
+  type SearchAnalyticsResponse,
+  type SearchAnalyticsRow,
+  type SearchConsoleClient,
+  type SearchConsoleCredentials,
+  type SearchConsoleOptions,
+  type SitemapEntry,
+  type UrlInspectionResult,
+} from './search-console.js';
 export { monitorReport, pageReport, renderMonitorHtml, type DevMonitorReport, type DevPageReport } from './monitor.js';
 export {
   detectMigrationSource,

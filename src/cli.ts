@@ -13,6 +13,13 @@ import { scoreBadge } from './badge.js';
 import { indexNowKeyFile, isValidIndexNowKey, submitIndexNow } from './indexnow.js';
 import { explainRule, formatRule, listRules } from './catalog.js';
 import { migrateConfig, migrationNotes, renderMigratedConfig } from './migrate.js';
+import {
+  SearchConsoleError,
+  createSearchConsoleClient,
+  findOpportunities,
+  summarizePerformance,
+  type SearchAnalyticsRow,
+} from './search-console.js';
 import type { AuditOptions, AuditReport } from './audit/types.js';
 
 const USAGE = `seoforge <command> [options]
@@ -41,6 +48,12 @@ Commands:
       Explain what a rule means, why it matters and how to fix it.
       With --list, print every rule code the package knows.
 
+  gsc --property <url> [--days <n>] [--limit <n>] [--endpoint <url>] [--json]
+      Read your own Search Console data: clicks, impressions, the queries closest
+      to page one and the pages Google is not indexing. Needs three env vars from
+      an OAuth client in your own Google Cloud project:
+      GSC_CLIENT_ID, GSC_CLIENT_SECRET, GSC_REFRESH_TOKEN.
+
   indexnow <url...> --key <key> [--key-location <url>] [--host <host>] [--endpoint <url>] [--dry-run]
       Tell IndexNow about pages that changed, so Bing and the rest fetch them now.
       Host the key file first: the command prints the path and the contents.
@@ -53,6 +66,7 @@ Examples:
   npx seoforge build --config seo.config.mjs --out public
   npx seoforge audit https://example.com --min-score 80
   npx seoforge check https://example.com/pricing
+  npx seoforge gsc --property https://example.com/
   npx seoforge indexnow https://example.com/new-page --key a1b2c3d4e5f60718
   npx seoforge explain CANONICAL_MISSING
 `;
@@ -330,6 +344,127 @@ async function runExplain(args: string[], io: CliIo): Promise<number> {
   return 0;
 }
 
+function isoDate(date: Date): string {
+  return date.toISOString().slice(0, 10);
+}
+
+async function runSearchConsole(args: string[], io: CliIo, options: CliOptions): Promise<number> {
+  const parsed = parseArgs({
+    args,
+    allowPositionals: true,
+    options: {
+      property: { type: 'string', short: 'p' },
+      days: { type: 'string', default: '28' },
+      limit: { type: 'string', default: '10' },
+      endpoint: { type: 'string' },
+      json: { type: 'boolean', default: false },
+    },
+  });
+
+  const property = parsed.values.property?.trim();
+  if (!property) {
+    io.stderr('seoforge: gsc needs --property, the site exactly as Search Console lists it, such as https://example.com/.');
+    return 2;
+  }
+
+  const days = Number(parsed.values.days);
+  if (!Number.isFinite(days) || days < 1 || days > 480) {
+    io.stderr('seoforge: --days must be between 1 and 480.');
+    return 2;
+  }
+
+  const clientId = process.env.GSC_CLIENT_ID;
+  const clientSecret = process.env.GSC_CLIENT_SECRET;
+  const refreshToken = process.env.GSC_REFRESH_TOKEN;
+  if (!clientId || !clientSecret || !refreshToken) {
+    io.stderr('seoforge: gsc needs GSC_CLIENT_ID, GSC_CLIENT_SECRET and GSC_REFRESH_TOKEN in the environment. See the Search Console section of the README for the one-time OAuth setup.');
+    return 2;
+  }
+
+  const client = createSearchConsoleClient({
+    clientId,
+    clientSecret,
+    refreshToken,
+    fetch: options.fetch,
+    endpoint: parsed.values.endpoint,
+  });
+
+  const endDate = new Date();
+  endDate.setUTCDate(endDate.getUTCDate() - 2);
+  const startDate = new Date(endDate);
+  startDate.setUTCDate(startDate.getUTCDate() - (days - 1));
+
+  const limit = Math.max(1, Number(parsed.values.limit) || 10);
+
+  try {
+    const queries = await client.query(property, {
+      startDate: isoDate(startDate),
+      endDate: isoDate(endDate),
+      dimensions: ['query'],
+      rowLimit: 500,
+    });
+    const pages = await client.query(property, {
+      startDate: isoDate(startDate),
+      endDate: isoDate(endDate),
+      dimensions: ['page'],
+      rowLimit: 500,
+    });
+
+    const summary = summarizePerformance(queries.rows);
+    const opportunities = findOpportunities(queries.rows, { limit });
+    const topPages = [...pages.rows].sort((a, b) => b.clicks - a.clicks).slice(0, limit);
+
+    if (parsed.values.json) {
+      io.stdout(
+        JSON.stringify(
+          {
+            property,
+            startDate: isoDate(startDate),
+            endDate: isoDate(endDate),
+            summary,
+            opportunities,
+            topPages,
+          },
+          null,
+          2,
+        ),
+      );
+      return 0;
+    }
+
+    io.stdout(`${property}  ${isoDate(startDate)} to ${isoDate(endDate)}`);
+    io.stdout(
+      `${summary.clicks} clicks from ${summary.impressions} impressions, ${(summary.ctr * 100).toFixed(2)}% CTR, average position ${summary.position.toFixed(1)} across ${summary.rows} queries`,
+    );
+
+    if (opportunities.length > 0) {
+      io.stdout('');
+      io.stdout('Worth doing next:');
+      for (const opportunity of opportunities) {
+        io.stdout(`  [${opportunity.kind}] ${opportunity.advice}`);
+      }
+    } else {
+      io.stdout('');
+      io.stdout('Nothing in striking distance with enough impressions to act on yet.');
+    }
+
+    if (topPages.length > 0) {
+      io.stdout('');
+      io.stdout('Top pages:');
+      for (const page of topPages) io.stdout(`  ${page.clicks} clicks  ${page.impressions} impressions  ${page.keys[0] ?? ''}`);
+    }
+
+    return 0;
+  } catch (error) {
+    if (error instanceof SearchConsoleError) {
+      io.stderr(error.message);
+      return 1;
+    }
+    io.stderr(`seoforge: ${errorMessage(error)}`);
+    return 1;
+  }
+}
+
 async function runIndexNow(args: string[], io: CliIo, options: CliOptions): Promise<number> {
   const parsed = parseArgs({
     args,
@@ -597,6 +732,7 @@ export async function runCli(argv: string[], io: CliIo, options: CliOptions = {}
     if (command === 'audit') return await runAudit(rest, io, options);
     if (command === 'init') return await runInit(rest, io, options);
     if (command === 'indexnow') return await runIndexNow(rest, io, options);
+    if (command === 'gsc' || command === 'search-console') return await runSearchConsole(rest, io, options);
     if (command === 'explain') return await runExplain(rest, io);
     if (command === 'migrate') return await runMigrate(rest, io, options);
   } catch (error) {
