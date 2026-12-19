@@ -238,3 +238,160 @@ describe('seoPlugin head tags', () => {
     expect(out).not.toContain('application/ld+json');
   });
 });
+
+describe('seoPlugin dev monitor', () => {
+  type Middleware = (req: unknown, res: unknown, next: () => void) => void;
+
+  function devServer(pluginOptions: Parameters<typeof seoPlugin>[0]) {
+    const middleware: Middleware[] = [];
+    const warnings: string[] = [];
+    const infos: string[] = [];
+    const plugin = seoPlugin(pluginOptions);
+    (plugin.configResolved as (config: unknown) => void)({
+      root: '/tmp',
+      command: 'serve',
+      build: { outDir: 'dist' },
+    });
+    (plugin.configureServer as (server: unknown) => void)({
+      middlewares: { use: (fn: never) => middleware.push(fn) },
+      config: { logger: { warn: (line: string) => warnings.push(line), info: (line: string) => infos.push(line) } },
+    });
+    return { plugin, middleware, warnings, infos };
+  }
+
+  function call(handler: Middleware | undefined, url: string) {
+    const headers: Record<string, string> = {};
+    let body = '';
+    let fellThrough = false;
+    handler?.(
+      { url },
+      { setHeader: (key: string, value: string) => (headers[key] = value), end: (value: string) => (body = value) },
+      () => (fellThrough = true),
+    );
+    return { headers, body, fellThrough };
+  }
+
+  const transform = (plugin: ReturnType<typeof seoPlugin>, html: string, path: string) =>
+    (plugin.transformIndexHtml as unknown as (html: string, ctx: { path: string }) => string)(html, { path });
+
+  const bare = '<!doctype html><html lang="en"><head></head><body><h1>Hi</h1></body></html>';
+
+  it('reports each checked page as JSON', () => {
+    const { plugin, middleware } = devServer({ ...buildOptions, lint: true });
+    transform(plugin, bare, '/about');
+
+    const response = call(middleware[0], '/__seoforge');
+    expect(response.fellThrough).toBe(false);
+    expect(response.headers['content-type']).toBe('application/json; charset=utf-8');
+    const report = JSON.parse(response.body);
+    expect(report.pageCount).toBe(1);
+    expect(report.pages[0].path).toBe('/about');
+    expect(report.pages[0].url).toBe('https://harborlane.example/about');
+    expect(report.issueCount).toBeGreaterThan(0);
+    expect(Array.isArray(report.byRule)).toBe(true);
+  });
+
+  it('serves a page you can look at', () => {
+    const { plugin, middleware } = devServer({ ...buildOptions, lint: true });
+    transform(plugin, bare, '/menu');
+
+    const response = call(middleware[0], '/__seoforge/ui');
+    expect(response.headers['content-type']).toBe('text/html; charset=utf-8');
+    expect(response.body).toContain('seoforge dev monitor');
+    expect(response.body).toContain('href="/menu"');
+  });
+
+  it('accumulates pages across requests', () => {
+    const { plugin, middleware } = devServer({ ...buildOptions, lint: true });
+    transform(plugin, bare, '/');
+    transform(plugin, bare.replace('Hi', 'Menu'), '/menu');
+
+    const report = JSON.parse(call(middleware[0], '/__seoforge').body);
+    expect(report.pageCount).toBe(2);
+    expect(report.pages.map((page: { path: string }) => page.path)).toEqual(['/', '/menu']);
+  });
+
+  it('logs a line per page with its score', () => {
+    const { plugin, warnings } = devServer({ ...buildOptions, lint: true });
+    transform(plugin, bare, '/about');
+    expect(warnings[0]).toMatch(/^seoforge: \/about has \d+ issues? \(score \d+, grade [A-F]\)$/);
+    expect(warnings.slice(1).every((line) => line.startsWith('seoforge: '))).toBe(true);
+  });
+
+  it('says nothing about pages when lint is off', () => {
+    const { plugin, middleware, warnings } = devServer({ ...buildOptions, lint: false });
+    transform(plugin, bare, '/about');
+    expect(warnings).toEqual([]);
+    expect(JSON.parse(call(middleware[0], '/__seoforge').body).pageCount).toBe(0);
+  });
+
+  it('logs a clean page as clean', () => {
+    const { plugin, infos } = devServer({ ...buildOptions, lint: true });
+    const body =
+      'Harbor Lane Coffee roasts single origin coffee in Cairo every Tuesday and ships it the same week it is roasted, whole bean or ground to order. ' +
+      'Every bag carries the farm it came from, the altitude the trees grow at, the process the cherries went through and the date the roast left the drum, ' +
+      'so you know exactly how fresh the coffee is when it reaches your kitchen and how long to rest it before brewing. ' +
+      'We buy whole harvests rather than samples, which means the farmer knows the price before the season starts and we know the lot is ours alone. ' +
+      'Subscriptions ship on the same day every month, pause whenever you like, and never lock you into a term. ' +
+      'Orders over two hundred grams leave the roastery within one working day, and Cairo delivery usually lands the next morning. ' +
+      'If a bag arrives stale or damaged, tell us and we send another one, no photographs and no argument.';
+    const clean = [
+      '<!doctype html><html lang="en"><head>',
+      '<title>Harbor Lane Coffee</title>',
+      '<meta name="viewport" content="width=device-width, initial-scale=1">',
+      '<meta name="description" content="Single origin coffee roasted in Cairo, ground to order and shipped the same week.">',
+      '<link rel="canonical" href="https://harborlane.example/">',
+      '<meta property="og:title" content="Harbor Lane Coffee">',
+      '<meta property="og:description" content="Single origin coffee roasted in Cairo.">',
+      '<meta property="og:image" content="https://harborlane.example/card.png">',
+      '<meta property="og:type" content="website">',
+      '<meta property="og:url" content="https://harborlane.example/">',
+      '<meta name="twitter:card" content="summary_large_image">',
+      '<script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"Harbor Lane Coffee"}</script>',
+      `</head><body><main><h1>Harbor Lane Coffee</h1><p>${body}</p></main></body></html>`,
+    ].join('');
+    transform(plugin, clean, '/');
+    expect(infos.join('\n')).toContain('/ is clean');
+  });
+
+  it('does not fall over when the server logger has no info channel', () => {
+    const plugin = seoPlugin({ ...buildOptions, lint: true });
+    (plugin.configResolved as (config: unknown) => void)({ root: '/tmp', command: 'serve', build: { outDir: 'dist' } });
+    (plugin.configureServer as (server: unknown) => void)({
+      middlewares: { use: () => {} },
+      config: { logger: { warn: () => {} } },
+    });
+    const clean = [
+      '<!doctype html><html lang="en"><head>',
+      '<title>Harbor Lane Coffee</title>',
+      '<meta name="viewport" content="width=device-width, initial-scale=1">',
+      '<meta name="description" content="Single origin coffee roasted in Cairo, ground to order and shipped the same week.">',
+      '<link rel="canonical" href="https://harborlane.example/">',
+      '<meta property="og:title" content="Harbor Lane Coffee">',
+      '<meta property="og:image" content="https://harborlane.example/card.png">',
+      '<meta name="twitter:card" content="summary_large_image">',
+      '<script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"Harbor Lane Coffee"}</script>',
+      `</head><body><main><h1>Harbor Lane Coffee</h1><p>${'We roast single origin coffee in Cairo and ship it the same week, whole bean or ground to order. '.repeat(16)}</p></main></body></html>`,
+    ].join('');
+    expect(() => transform(plugin, clean, '/')).not.toThrow();
+  });
+
+  it('turns the endpoint off with monitor: false', () => {
+    const { plugin, middleware } = devServer({ ...buildOptions, lint: true, monitor: false });
+    transform(plugin, bare, '/about');
+    expect(call(middleware[0], '/__seoforge').fellThrough).toBe(true);
+  });
+
+  it('falls back to the configured page when the context has no path', () => {
+    const { plugin, middleware } = devServer({ ...buildOptions, lint: true, page: { url: '/about', title: 'About' } });
+    (plugin.transformIndexHtml as unknown as (html: string) => string)(bare);
+    const report = JSON.parse(call(middleware[0], '/__seoforge').body);
+    expect(report.pages[0].path).toBe('/about');
+  });
+
+  it('still serves the generated files alongside the monitor', () => {
+    const { middleware } = devServer({ ...buildOptions, serve: true });
+    const response = call(middleware[0], '/sitemap.xml');
+    expect(response.body).toContain('<urlset');
+  });
+});

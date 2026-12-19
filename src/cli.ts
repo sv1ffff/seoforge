@@ -1,5 +1,5 @@
 import { access, readFile, writeFile, mkdir } from 'node:fs/promises';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
 import { parseArgs } from 'node:util';
@@ -12,6 +12,7 @@ import { compareAudits, formatComparison } from './audit/compare.js';
 import { scoreBadge } from './badge.js';
 import { indexNowKeyFile, isValidIndexNowKey, submitIndexNow } from './indexnow.js';
 import { explainRule, formatRule, listRules } from './catalog.js';
+import { migrateConfig, migrationNotes, renderMigratedConfig } from './migrate.js';
 import type { AuditOptions, AuditReport } from './audit/types.js';
 
 const USAGE = `seoforge <command> [options]
@@ -31,6 +32,10 @@ Commands:
 
   init [--url <url>] [--out <file>] [--force]
       Write a starter seo.config.mjs, filled in from a live page when you give a URL.
+
+  migrate [file] [--out <file>] [--print] [--force]
+      Read a next-sitemap or next-seo config and write a seoforge config,
+      reporting what carried over and what needs a decision.
 
   explain <rule> [--list] [--json]
       Explain what a rule means, why it matters and how to fix it.
@@ -213,6 +218,87 @@ async function runAudit(args: string[], io: CliIo, options: CliOptions): Promise
     io.stderr(`seoforge: score ${report.score.total} is below the minimum of ${minScore}.`);
     return 1;
   }
+  return 0;
+}
+
+const MIGRATION_FILES = [
+  'next-sitemap.config.js',
+  'next-sitemap.config.cjs',
+  'next-sitemap.config.mjs',
+  'next-seo.config.js',
+  'next-seo.config.ts',
+  'next-seo.config.mjs',
+];
+
+async function runMigrate(args: string[], io: CliIo, options: CliOptions): Promise<number> {
+  const parsed = parseArgs({
+    args,
+    allowPositionals: true,
+    options: {
+      out: { type: 'string', short: 'o' },
+      print: { type: 'boolean', default: false },
+      force: { type: 'boolean', default: false },
+    },
+  });
+
+  const cwd = options.cwd ?? process.cwd();
+  const given = parsed.positionals[0];
+  let file = given ? resolve(cwd, given) : '';
+
+  if (!file) {
+    for (const candidate of MIGRATION_FILES) {
+      const path = resolve(cwd, candidate);
+      try {
+        await access(path);
+        file = path;
+        break;
+      } catch {
+        // Try the next one.
+      }
+    }
+  }
+
+  if (!file) {
+    io.stderr(`seoforge: no config to migrate. Pass a file, or keep one of: ${MIGRATION_FILES.join(', ')}.`);
+    return 2;
+  }
+
+  let source: string;
+  try {
+    source = await readFile(file, 'utf8');
+  } catch (error) {
+    io.stderr(`seoforge: could not read ${file} (${errorMessage(error)}).`);
+    return 2;
+  }
+
+  const result = migrateConfig(basename(file), source);
+  if (result.source === 'unknown') {
+    io.stderr(`seoforge: ${file} does not look like a next-sitemap or next-seo config.`);
+    return 2;
+  }
+
+  const rendered = renderMigratedConfig(result);
+  if (parsed.values.print) {
+    io.stdout(rendered);
+  }
+
+  for (const note of migrationNotes(result)) io.stdout(note);
+
+  if (!parsed.values.print) {
+    const target = resolve(cwd, parsed.values.out ?? 'seo.config.mjs');
+    if (!parsed.values.force) {
+      try {
+        await access(target);
+        io.stderr(`seoforge: ${target} already exists. Pass --force to overwrite it.`);
+        return 2;
+      } catch {
+        // Missing file is what we want.
+      }
+    }
+    await writeFile(target, rendered, 'utf8');
+    io.stdout(`wrote ${target}`);
+  }
+
   return 0;
 }
 
@@ -512,6 +598,7 @@ export async function runCli(argv: string[], io: CliIo, options: CliOptions = {}
     if (command === 'init') return await runInit(rest, io, options);
     if (command === 'indexnow') return await runIndexNow(rest, io, options);
     if (command === 'explain') return await runExplain(rest, io);
+    if (command === 'migrate') return await runMigrate(rest, io, options);
   } catch (error) {
     io.stderr(`seoforge: ${errorMessage(error)}`);
     return 2;

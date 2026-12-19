@@ -1,11 +1,12 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
-import type { Plugin } from 'vite';
+import type { IndexHtmlTransformContext, Plugin } from 'vite';
 import type { BuildSeoOptions, SeoArtifacts } from '../types.js';
 import { buildSeo } from '../build.js';
 import { injectHead } from '../inject.js';
 import { formatLint, lintHtml } from '../lint.js';
 import { resolveUrl } from '../url.js';
+import { monitorReport, pageReport, renderMonitorHtml, type DevPageReport } from '../monitor.js';
 
 export interface SeoPluginOptions extends BuildSeoOptions {
   /** Where to write the files. Defaults to Vite's `build.outDir`. */
@@ -25,6 +26,12 @@ export interface SeoPluginOptions extends BuildSeoOptions {
    * canonical, a description or something else the audit would flag. Default true.
    */
   lint?: boolean;
+  /**
+   * Serve a dev-only report of every page the server has checked at
+   * `/__seoforge` (JSON) and `/__seoforge/ui` (a page you can look at).
+   * Never written to the build. Default true.
+   */
+  monitor?: boolean;
 }
 
 function contentType(name: string): string {
@@ -46,7 +53,9 @@ export function seoPlugin(options: SeoPluginOptions): Plugin {
   let artifacts: SeoArtifacts | undefined;
   let dev = false;
   let warn: ((message: string) => void) | undefined;
+  let info: ((message: string) => void) | undefined;
   const seen = new Set<string>();
+  const pages = new Map<string, DevPageReport>();
 
   const getArtifacts = (): SeoArtifacts => {
     if (!artifacts) artifacts = buildSeo(options);
@@ -60,11 +69,20 @@ export function seoPlugin(options: SeoPluginOptions): Plugin {
       outDir = options.outDir ?? config.build.outDir;
       dev = config.command === 'serve';
     },
-    transformIndexHtml(html) {
+    transformIndexHtml(html, context?: IndexHtmlTransformContext) {
       if (dev && options.lint !== false && warn && !seen.has(html)) {
         seen.add(html);
-        const pageUrl = resolveUrl(options.site.url, options.page?.url ?? '/');
-        for (const line of formatLint(lintHtml(html, { url: pageUrl }))) warn(`seoforge: ${line}`);
+        const path = context?.path ?? options.page?.url ?? '/';
+        const pageUrl = resolveUrl(options.site.url, path);
+        const issues = lintHtml(html, { url: pageUrl });
+        const report = pageReport(path, pageUrl, issues);
+        pages.set(path, report);
+        if (issues.length === 0) {
+          info?.(`seoforge: ${path} is clean (score ${report.score.total}, grade ${report.score.grade})`);
+        } else {
+          warn(`seoforge: ${path} has ${issues.length} issue${issues.length === 1 ? '' : 's'} (score ${report.score.total}, grade ${report.score.grade})`);
+          for (const line of formatLint(issues)) warn(`seoforge: ${line}`);
+        }
       }
       if (options.injectHead === false || !options.page) return html;
       const { head, jsonLd } = getArtifacts();
@@ -72,10 +90,25 @@ export function seoPlugin(options: SeoPluginOptions): Plugin {
     },
     configureServer(server) {
       warn = (message: string) => server.config.logger.warn(message);
+      info = (message: string) => server.config.logger.info?.(message);
       if (options.serve === false) return;
       server.middlewares.use((request, response, next) => {
         const raw = request.url ?? '';
-        const path = raw.split('?')[0]!.replace(/^\/+/, '');
+        const route = raw.split('?')[0]!;
+        const path = route.replace(/^\/+/, '');
+
+        if (options.monitor !== false && (route === '/__seoforge' || route === '/__seoforge/ui')) {
+          const report = monitorReport([...pages.values()]);
+          if (route === '/__seoforge/ui') {
+            response.setHeader('content-type', 'text/html; charset=utf-8');
+            response.end(renderMonitorHtml(report));
+          } else {
+            response.setHeader('content-type', 'application/json; charset=utf-8');
+            response.end(JSON.stringify(report));
+          }
+          return;
+        }
+
         const files = getArtifacts().files;
         if (!path || !(path in files)) {
           next();

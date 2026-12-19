@@ -137,6 +137,16 @@ export {
 export { lintHtml, formatLint, type LintOptions } from './lint.js';
 export { explainRule, formatRule, listRules, type RuleDoc } from './catalog.js';
 export {
+  detectMigrationSource,
+  migrateConfig,
+  migrateFromNextSeo,
+  migrateFromNextSitemap,
+  migrationNotes,
+  renderMigratedConfig,
+  type MigrationResult,
+  type MigrationSource,
+} from './migrate.js';
+export {
   definePlugin,
   runPlugins,
   type PluginRule,
