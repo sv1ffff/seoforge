@@ -29,6 +29,10 @@ function escapeHtml(value: string): string {
     .replace(/"/g, '&quot;');
 }
 
+function plural(count: number, word: string): string {
+  return `${count} ${word}${count === 1 ? '' : 's'}`;
+}
+
 /** The result for one page as the dev server saw it. */
 export function pageReport(path: string, url: string, issues: AuditIssue[], checkedAt = new Date().toISOString()): DevPageReport {
   return { path, url, issues, score: scoreAudit(issues, 1), checkedAt };
@@ -114,7 +118,7 @@ export function renderMonitorHtml(report: DevMonitorReport): string {
 </head>
 <body>
 <h1>seoforge dev monitor</h1>
-<p class="lead">${report.pageCount} page${report.pageCount === 1 ? '' : 's'} checked, ${report.issueCount} issue${report.issueCount === 1 ? '' : 's'} (${report.errors} errors, ${report.warnings} warnings). Reload a page to check it again.</p>
+<p class="lead">${plural(report.pageCount, 'page')} checked, ${plural(report.issueCount, 'issue')} (${plural(report.errors, 'error')}, ${plural(report.warnings, 'warning')}). Reload a page to check it again.</p>
 <p><span class="score">${report.score.total}</span><span class="grade">grade ${report.score.grade}</span></p>
 <h2>Pages</h2>
 <table>
