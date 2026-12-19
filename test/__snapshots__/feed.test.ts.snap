@@ -1,0 +1,128 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`buildAtomFeed > matches the expected document 1`] = `
+"<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <id>https://harborlane.example/feed.xml</id>
+  <title>Harbor Lane Coffee</title>
+  <updated>2026-12-18</updated>
+  <link rel="self" type="application/atom+xml" href="https://harborlane.example/feed.xml" />
+  <link rel="alternate" type="text/html" href="https://harborlane.example" />
+  <author><name>Dana Whitfield</name><email>dana@harborlane.example</email></author>
+  <rights>2026 Harbor Lane Coffee</rights>
+  <lang>en-US</lang>
+  <subtitle>Small-batch coffee roasted in Portsmouth, New Hampshire, shipped the day it is roasted.</subtitle>
+  <entry>
+    <id>https://harborlane.example/</id>
+    <title>Harbor Lane Coffee</title>
+    <updated>2026-12-18</updated>
+    <published>2026-12-18</published>
+    <link rel="alternate" type="text/html" href="https://harborlane.example/" />
+    <summary>Small-batch coffee roasted in Portsmouth, New Hampshire.</summary>
+  </entry>
+  <entry>
+    <id>https://harborlane.example/shop</id>
+    <title>Shop coffee</title>
+    <updated>2026-12-17T09:30:00.000Z</updated>
+    <published>2026-12-17T09:30:00.000Z</published>
+    <link rel="alternate" type="text/html" href="https://harborlane.example/shop" />
+    <summary>Single origin bags, blends and subscriptions.</summary>
+  </entry>
+  <entry>
+    <id>https://harborlane.example/ar/shop</id>
+    <title>المتجر</title>
+    <updated>2026-12-17</updated>
+    <published>2026-12-17</published>
+    <link rel="alternate" type="text/html" href="https://harborlane.example/ar/shop" />
+    <summary>أكياس قهوة من أصل واحد وخلطات واشتراكات.</summary>
+  </entry>
+  <entry>
+    <id>https://harborlane.example/shop/ethiopia-guji</id>
+    <title>Ethiopia Guji</title>
+    <updated>2026-12-16</updated>
+    <published>2026-12-16</published>
+    <link rel="alternate" type="text/html" href="https://harborlane.example/shop/ethiopia-guji" />
+    <summary>Washed heirloom lots from Guji, roasted for filter.</summary>
+  </entry>
+  <entry>
+    <id>https://harborlane.example/visit</id>
+    <title>Visit the cafe</title>
+    <updated>2026-12-01</updated>
+    <published>2026-12-01</published>
+    <link rel="alternate" type="text/html" href="https://harborlane.example/visit" />
+    <summary>Hours, parking and what is on the bar this week.</summary>
+  </entry>
+  <entry>
+    <id>https://harborlane.example/about</id>
+    <title>About the roastery</title>
+    <updated>2026-11-02</updated>
+    <published>2026-11-02</published>
+    <link rel="alternate" type="text/html" href="https://harborlane.example/about" />
+    <summary>A two-person roastery on the seacoast, open since 2019.</summary>
+    <content type="html">Harbor Lane started in a garage in 2019 with a 1kg sample roaster.
+Today the roastery is on Harbor Lane, next to the fish pier.</content>
+  </entry>
+</feed>
+"
+`;
+
+exports[`buildRssFeed > matches the expected document 1`] = `
+"<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>Harbor Lane Coffee</title>
+    <link>https://harborlane.example</link>
+    <description>Small-batch coffee roasted in Portsmouth, New Hampshire, shipped the day it is roasted.</description>
+    <language>en-US</language>
+    <copyright>2026 Harbor Lane Coffee</copyright>
+    <lastBuildDate>Fri, 18 Dec 2026 00:00:00 GMT</lastBuildDate>
+    <generator>seoforge</generator>
+    <atom:link href="https://harborlane.example/feed.xml" rel="self" type="application/rss+xml" />
+    <item>
+      <title>Harbor Lane Coffee</title>
+      <link>https://harborlane.example/</link>
+      <guid isPermaLink="true">https://harborlane.example/</guid>
+      <description>Small-batch coffee roasted in Portsmouth, New Hampshire.</description>
+      <pubDate>Fri, 18 Dec 2026 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>Shop coffee</title>
+      <link>https://harborlane.example/shop</link>
+      <guid isPermaLink="true">https://harborlane.example/shop</guid>
+      <description>Single origin bags, blends and subscriptions.</description>
+      <pubDate>Thu, 17 Dec 2026 09:30:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>المتجر</title>
+      <link>https://harborlane.example/ar/shop</link>
+      <guid isPermaLink="true">https://harborlane.example/ar/shop</guid>
+      <description>أكياس قهوة من أصل واحد وخلطات واشتراكات.</description>
+      <pubDate>Thu, 17 Dec 2026 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>Ethiopia Guji</title>
+      <link>https://harborlane.example/shop/ethiopia-guji</link>
+      <guid isPermaLink="true">https://harborlane.example/shop/ethiopia-guji</guid>
+      <description>Washed heirloom lots from Guji, roasted for filter.</description>
+      <pubDate>Wed, 16 Dec 2026 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>Visit the cafe</title>
+      <link>https://harborlane.example/visit</link>
+      <guid isPermaLink="true">https://harborlane.example/visit</guid>
+      <description>Hours, parking and what is on the bar this week.</description>
+      <pubDate>Tue, 01 Dec 2026 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>About the roastery</title>
+      <link>https://harborlane.example/about</link>
+      <guid isPermaLink="true">https://harborlane.example/about</guid>
+      <description>A two-person roastery on the seacoast, open since 2019.</description>
+      <pubDate>Mon, 02 Nov 2026 00:00:00 GMT</pubDate>
+      <content:encoded>Harbor Lane started in a garage in 2019 with a 1kg sample roaster.
+Today the roastery is on Harbor Lane, next to the fish pier.</content:encoded>
+    </item>
+  </channel>
+</rss>
+"
+`;
