@@ -147,6 +147,17 @@ export { auditSite, AUDIT_USER_AGENT } from './audit/index.js';
 export { compareAudits, formatComparison, type AuditComparison, type ScoreChange } from './audit/compare.js';
 export { scoreBadge, type BadgeOptions } from './badge.js';
 export {
+  extractEntities,
+  findProfiles,
+  suggestInternalLinks,
+  weakestPages,
+  type Entity,
+  type LinkSuggestion,
+  type ProfileLink,
+  type SuggestOptions,
+} from './suggest.js';
+export { faqFromHtml, faqNode, type FaqEntry } from './faq.js';
+export {
   INDEXNOW_ENDPOINT,
   indexNowKeyFile,
   isValidIndexNowKey,

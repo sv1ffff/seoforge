@@ -30,7 +30,8 @@ jobs:
 
       - run: npm ci
 
-      - name: Create the version pull request, or publish when it merges
+      - id: changesets
+        name: Create the version pull request, or publish when it merges
         uses: changesets/action@v1
         with:
           publish: npm run release
@@ -39,3 +40,11 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+      - name: Push the tags changesets created
+        if: steps.changesets.outputs.published == 'true'
+        run: |
+          git push origin --tags
+          echo "tags pushed: $(git tag --points-at HEAD | tr '\n' ' ')"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

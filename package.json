@@ -142,9 +142,10 @@
     "coverage": "vitest run --coverage",
     "changeset": "changeset",
     "version": "changeset version",
-    "release": "npm run build && changeset publish",
-    "prepublishOnly": "npm run clean && npm run build && npm run typecheck && npm test",
-    "demo": "node examples/demo/build.mjs"
+    "release": "npm run build:publish && changeset publish",
+    "prepublishOnly": "npm run clean && npm run build:publish && npm run typecheck && npm test",
+    "demo": "node examples/demo/build.mjs",
+    "build:publish": "tsup --no-sourcemap && node scripts/add-shebang.mjs"
   },
   "peerDependencies": {
     "vite": ">=4.0.0"
