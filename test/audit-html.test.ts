@@ -94,6 +94,32 @@ describe('auditToHtml', () => {
     expect(clean).toContain('#1f7a3d');
   });
 
+  it('leaves the site files section out when they were not read', () => {
+    const bare = auditToHtml({ ...report, robots: undefined, sitemap: undefined, llms: undefined });
+    expect(bare).not.toContain('Site files');
+    expect(bare).not.toContain('robots.txt:');
+  });
+
+  it('says missing when a site file is not there', () => {
+    const missing = auditToHtml({
+      ...report,
+      robots: { url: 'https://shop.example/robots.txt', status: 404, found: false, sitemaps: [], namedAgents: [], blocksAll: false },
+      sitemap: { url: 'https://shop.example/sitemap.xml', status: 404, found: false, isIndex: false, children: 0, urlCount: 0 },
+      llms: { url: 'https://shop.example/llms.txt', status: 404, found: false, hasTitle: false, hasSummary: false, links: 0 },
+    });
+    expect(missing).toContain('robots.txt: missing');
+    expect(missing).toContain('sitemap: missing');
+    expect(missing).toContain('llms.txt: missing');
+  });
+
+  it('counts one page when an issue has no count and no pages', () => {
+    const siteWide = auditToHtml({
+      ...report,
+      issues: [{ code: 'SITE_NOT_HTTPS', category: 'crawlability', severity: 'error', message: 'Plain HTTP.', fix: 'Use HTTPS.', pages: [], count: 0 }],
+    });
+    expect(siteWide).toContain('SITE_NOT_HTTPS');
+  });
+
   it('works on a report from a real crawl', async () => {
     const stub = async (input: string | URL | Request) => {
       const url = String(input);

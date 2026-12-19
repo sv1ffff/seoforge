@@ -114,6 +114,16 @@
         "types": "./dist/nuxt.d.cts",
         "default": "./dist/nuxt.cjs"
       }
+    },
+    "./og": {
+      "import": {
+        "types": "./dist/og.d.ts",
+        "default": "./dist/og.js"
+      },
+      "require": {
+        "types": "./dist/og.d.cts",
+        "default": "./dist/og.cjs"
+      }
     }
   },
   "files": [

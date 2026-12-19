@@ -123,6 +123,17 @@ export {
 
 export { validateSeo, isClean, formatIssues, type ValidationInput } from './validate.js';
 export { validateJsonLd, type JsonLdValidationOptions } from './jsonld/validate.js';
+export {
+  ogImageDataUrl,
+  ogImagePng,
+  ogImageRaster,
+  ogImageTags,
+  textWidth,
+  wrapText,
+  type OgImageOptions,
+  type OgTheme,
+  type Raster,
+} from './og/index.js';
 export { PRESETS, sitePreset, type SitePreset, type SitePresetName } from './presets.js';
 export {
   hreflangMatrix,

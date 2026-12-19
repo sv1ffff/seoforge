@@ -11,6 +11,7 @@ export default defineConfig({
     http: 'src/http.ts',
     astro: 'src/adapters/astro.ts',
     nuxt: 'src/adapters/nuxt.ts',
+    og: 'src/og/index.ts',
   },
   format: ['esm', 'cjs'],
   dts: true,

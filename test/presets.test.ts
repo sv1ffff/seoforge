@@ -48,6 +48,9 @@ describe('sitePreset', () => {
 
   it('leaves the logo out when the site has none', () => {
     const bare = { name: 'Bare', url: 'https://bare.example' };
+    for (const name of names) {
+      expect(JSON.stringify(sitePreset(name, bare).graph)).not.toContain('logo');
+    }
     const graph = sitePreset('blog', bare).graph ?? [];
     expect(JSON.stringify(graph)).not.toContain('logo');
     const withDescription = sitePreset('saas', { ...bare, description: 'A product.' }).graph ?? [];
