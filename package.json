@@ -1,0 +1,115 @@
+{
+  "name": "seoforge",
+  "version": "0.1.0",
+  "description": "Sitemaps, robots.txt, llms.txt, JSON-LD and head tags from one typed config. Framework agnostic, zero runtime dependencies.",
+  "keywords": [
+    "seo",
+    "geo",
+    "aeo",
+    "sitemap",
+    "robots.txt",
+    "llms.txt",
+    "json-ld",
+    "structured-data",
+    "schema.org",
+    "open-graph",
+    "hreflang"
+  ],
+  "license": "MIT",
+  "author": "Saif Fikry <sv1ffff@users.noreply.github.com> (https://github.com/sv1ffff)",
+  "homepage": "https://github.com/sv1ffff/seoforge#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sv1ffff/seoforge.git"
+  },
+  "bugs": {
+    "url": "https://github.com/sv1ffff/seoforge/issues"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=18.17"
+  },
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./node": {
+      "import": {
+        "types": "./dist/node.d.ts",
+        "default": "./dist/node.js"
+      },
+      "require": {
+        "types": "./dist/node.d.cts",
+        "default": "./dist/node.cjs"
+      }
+    },
+    "./next": {
+      "import": {
+        "types": "./dist/next.d.ts",
+        "default": "./dist/next.js"
+      },
+      "require": {
+        "types": "./dist/next.d.cts",
+        "default": "./dist/next.cjs"
+      }
+    },
+    "./vite": {
+      "import": {
+        "types": "./dist/vite.d.ts",
+        "default": "./dist/vite.js"
+      },
+      "require": {
+        "types": "./dist/vite.d.cts",
+        "default": "./dist/vite.cjs"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "smoke": "node scripts/runtime-check.mjs",
+    "clean": "node scripts/clean.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "coverage": "vitest run --coverage",
+    "changeset": "changeset",
+    "version": "changeset version",
+    "release": "npm run build && changeset publish",
+    "prepublishOnly": "npm run clean && npm run build && npm run typecheck && npm test"
+  },
+  "peerDependencies": {
+    "vite": ">=4.0.0"
+  },
+  "peerDependenciesMeta": {
+    "vite": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@changesets/cli": "^3.2.0",
+    "@types/node": "^26.6.12",
+    "@vitest/coverage-v8": "^5.1.2",
+    "tsup": "^9.0.0",
+    "typescript": "^5.6.3",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  }
+}
