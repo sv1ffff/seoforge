@@ -1,11 +1,14 @@
-import { writeFile, mkdir } from 'node:fs/promises';
+import { access, writeFile, mkdir } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
 import { parseArgs } from 'node:util';
 import type { BuildSeoOptions, Issue, SeoArtifacts } from './types.js';
 import { buildSeo } from './build.js';
-import { checkPage, formatReport, type CheckOptions, type PageCheck } from './check.js';
+import { checkPage, fetchPage, formatReport, type CheckOptions, type PageCheck } from './check.js';
+import { auditSite } from './audit/index.js';
+import { auditToMarkdown, formatAudit } from './audit/report.js';
+import type { AuditOptions } from './audit/types.js';
 
 const USAGE = `seoforge <command> [options]
 
@@ -17,11 +20,19 @@ Commands:
   check <url> [--json] [--no-site-files] [--timeout <ms>]
       Fetch a live page and report canonical, hreflang, JSON-LD, robots and llms.txt problems.
 
+  audit <url> [--max-pages <n>] [--concurrency <n>] [--min-score <n>] [--json] [--markdown <file>]
+      Crawl a site, score six areas out of 100, and list every problem with a fix.
+
+  init [--url <url>] [--out <file>] [--force]
+      Write a starter seo.config.mjs, filled in from a live page when you give a URL.
+
   help
       Show this message.
 
 Examples:
-  npx seoforge build --config seo.config.ts --out public
+  npx seoforge init --url https://example.com
+  npx seoforge build --config seo.config.mjs --out public
+  npx seoforge audit https://example.com --min-score 80
   npx seoforge check https://example.com/pricing
 `;
 
@@ -96,6 +107,133 @@ export async function loadConfigFile(path: string): Promise<LoadedConfig> {
   }
 
   throw new Error(`${path} exports an object without a "site" field, so there is nothing to build.`);
+}
+
+async function runAudit(args: string[], io: CliIo, options: CliOptions): Promise<number> {
+  const parsed = parseArgs({
+    args,
+    allowPositionals: true,
+    options: {
+      json: { type: 'boolean', default: false },
+      'max-pages': { type: 'string' },
+      concurrency: { type: 'string' },
+      'min-score': { type: 'string' },
+      markdown: { type: 'string' },
+      'no-site-files': { type: 'boolean', default: false },
+      quiet: { type: 'boolean', short: 'q', default: false },
+    },
+  });
+
+  const target = parsed.positionals[0];
+  if (!target) {
+    io.stderr('seoforge: audit needs a URL, for example: seoforge audit https://example.com');
+    return 2;
+  }
+
+  const auditOptions: AuditOptions = { siteFiles: !parsed.values['no-site-files'] };
+  if (options.fetch) auditOptions.fetch = options.fetch;
+  const maxPages = Number(parsed.values['max-pages']);
+  if (Number.isFinite(maxPages) && maxPages > 0) auditOptions.maxPages = maxPages;
+  const concurrency = Number(parsed.values.concurrency);
+  if (Number.isFinite(concurrency) && concurrency > 0) auditOptions.concurrency = concurrency;
+
+  let report;
+  try {
+    report = await auditSite(target, auditOptions);
+  } catch (error) {
+    io.stderr(`seoforge: could not audit ${target}: ${errorMessage(error)}`);
+    return 2;
+  }
+
+  if (parsed.values.json) {
+    io.stdout(JSON.stringify(report, null, 2));
+  } else if (!parsed.values.quiet) {
+    io.stdout(formatAudit(report));
+  }
+
+  if (parsed.values.markdown) {
+    const file = resolve(options.cwd ?? process.cwd(), parsed.values.markdown);
+    await writeFile(file, auditToMarkdown(report), 'utf8');
+    if (!parsed.values.quiet && !parsed.values.json) io.stdout(`\nwrote ${file}`);
+  }
+
+  const minScore = Number(parsed.values['min-score']);
+  if (Number.isFinite(minScore) && report.score.total < minScore) {
+    io.stderr(`seoforge: score ${report.score.total} is below the minimum of ${minScore}.`);
+    return 1;
+  }
+  return 0;
+}
+
+function starterConfig(site: { name: string; url: string; description?: string; locale: string }): string {
+  const today = new Date().toISOString().slice(0, 10);
+  const description = site.description?.trim();
+  const descriptionLine = description
+    ? `    description: ${JSON.stringify(description)},\n`
+    : '    // Add one sentence about the site. It becomes the meta description and the llms.txt summary.\n';
+  const route: Record<string, string> = { url: '/', title: site.name, lastmod: today };
+  if (description) route.description = description;
+  return `// seoforge config. Change the site details, add your routes, then run:
+//   npx seoforge build
+export default {
+  site: {
+    name: ${JSON.stringify(site.name)},
+    url: ${JSON.stringify(site.url)},
+${descriptionLine}    locale: ${JSON.stringify(site.locale)},
+  },
+  routes: [${JSON.stringify(route, null, 2).replace(/\n/g, '\n  ')}],
+  robots: { ai: 'deny-training' },
+};
+`;
+}
+
+async function runInit(args: string[], io: CliIo, options: CliOptions): Promise<number> {
+  const parsed = parseArgs({
+    args,
+    allowPositionals: false,
+    options: {
+      url: { type: 'string', short: 'u' },
+      out: { type: 'string', short: 'o' },
+      force: { type: 'boolean', default: false },
+    },
+  });
+
+  const cwd = options.cwd ?? process.cwd();
+  const target = resolve(cwd, parsed.values.out ?? 'seo.config.mjs');
+
+  if (!parsed.values.force) {
+    try {
+      await access(target);
+      io.stderr(`seoforge: ${target} already exists. Pass --force to overwrite it.`);
+      return 2;
+    } catch {
+      // Missing file is what we want.
+    }
+  }
+
+  const site: { name: string; url: string; description?: string; locale: string } = {
+    name: 'My site',
+    url: 'https://example.com',
+    locale: 'en',
+  };
+
+  if (parsed.values.url) {
+    try {
+      const snapshot = await fetchPage(parsed.values.url, { fetch: options.fetch });
+      const parsedUrl = new URL(parsed.values.url.startsWith('http') ? parsed.values.url : `https://${parsed.values.url}`);
+      site.url = parsedUrl.origin;
+      if (snapshot.title) site.name = snapshot.title;
+      if (snapshot.description) site.description = snapshot.description;
+    } catch (error) {
+      io.stderr(`seoforge: could not read ${parsed.values.url} (${errorMessage(error)}). Writing a blank config instead.`);
+    }
+  }
+
+  await mkdir(dirname(target), { recursive: true });
+  await writeFile(target, starterConfig(site), 'utf8');
+  io.stdout(`wrote ${target}`);
+  io.stdout('next: add your routes to the config, then run: npx seoforge build');
+  return 0;
 }
 
 function printIssues(issues: Issue[], io: CliIo): number {
@@ -242,6 +380,8 @@ export async function runCli(argv: string[], io: CliIo, options: CliOptions = {}
   try {
     if (command === 'build') return await runBuild(rest, io, options);
     if (command === 'check') return await runCheck(rest, io, options);
+    if (command === 'audit') return await runAudit(rest, io, options);
+    if (command === 'init') return await runInit(rest, io, options);
   } catch (error) {
     io.stderr(`seoforge: ${errorMessage(error)}`);
     return 2;

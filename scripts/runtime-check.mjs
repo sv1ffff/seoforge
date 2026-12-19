@@ -8,6 +8,7 @@ import {
   buildRssFeed,
   buildSeo,
   buildSitemap,
+  injectHead,
   event,
   itemList,
   jsonLdGraph,
@@ -45,6 +46,19 @@ assert.equal(event({ name: 'E', startDate: '2026-01-01', location: { name: 'L' }
 assert.equal(videoObject({ name: 'V', description: 'D', thumbnailUrl: '/t.png', uploadDate: '2026-01-01' })['@type'], 'VideoObject');
 
 const { sitemapHandler } = await import('seoforge/next');
+const { createSeoHandlers } = await import('seoforge/http');
+const { seoIntegration } = await import('seoforge/astro');
+const { seoModule } = await import('seoforge/nuxt');
+const { auditSite, formatAudit } = await import('seoforge');
+
+assert.equal(typeof seoIntegration, 'function');
+assert.equal(typeof seoModule, 'function');
+assert.ok(injectHead('<html><head><title>Old</title></head></html>', artifacts.head).includes('rel="canonical"'));
+assert.ok(!injectHead('<html><head><title>Old</title></head></html>', artifacts.head).includes('Old'));
+
+const robotsResponse = await createSeoHandlers({ site, routes }).robots();
+assert.equal(robotsResponse.headers.get('content-type'), 'text/plain; charset=utf-8');
+assert.ok((await robotsResponse.text()).includes('Sitemap:'));
 const response = await sitemapHandler({ site: { name: 'A', url: 'https://a.example' } })();
 assert.ok((await response.text()).includes('<urlset'));
 
@@ -63,5 +77,20 @@ try {
 } finally {
   await rm(dir, { recursive: true, force: true });
 }
+
+// The crawler against a stub, so the audit path is covered without a network.
+const stub = async (input) => {
+  const url = String(input);
+  if (url.endsWith('/robots.txt')) return new Response('User-agent: *\nAllow: /\nSitemap: https://audit.example/sitemap.xml\n');
+  if (url.endsWith('/sitemap.xml')) return new Response('<urlset><url><loc>https://audit.example/</loc></url></urlset>');
+  if (url.endsWith('/llms.txt')) return new Response('# Audit\n\n> Stub.\n');
+  return new Response(
+    '<html lang="en"><head><title>Audit stub page with a title</title><meta name="description" content="A stub page used by the runtime check."><link rel="canonical" href="https://audit.example/"><meta name="viewport" content="width=device-width"><meta property="og:title" content="Audit"><meta property="og:description" content="A stub."><meta property="og:image" content="https://audit.example/i.png"><meta name="twitter:card" content="summary"></head><body><h1>Audit</h1><p>Some words on the page so it is not thin.</p></body></html>',
+    { headers: { 'content-type': 'text/html' } },
+  );
+};
+const report = await auditSite('https://audit.example/', { fetch: stub, maxPages: 1 });
+assert.ok(report.score.total > 0);
+assert.ok(formatAudit(report).includes('SEO audit of https://audit.example'));
 
 console.log('runtime check passed on node', process.version);

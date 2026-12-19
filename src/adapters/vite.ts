@@ -3,6 +3,7 @@ import { dirname, join, resolve } from 'node:path';
 import type { Plugin } from 'vite';
 import type { BuildSeoOptions, SeoArtifacts } from '../types.js';
 import { buildSeo } from '../build.js';
+import { injectHead } from '../inject.js';
 
 export interface SeoPluginOptions extends BuildSeoOptions {
   /** Where to write the files. Defaults to Vite's `build.outDir`. */
@@ -11,6 +12,12 @@ export interface SeoPluginOptions extends BuildSeoOptions {
   files?: string[];
   /** Serve the files from the dev server. Default true. */
   serve?: boolean;
+  /**
+   * Add the generated head tags and JSON-LD to `index.html`, in dev and in the
+   * build. Only runs when you pass `page`. A title or canonical already in the
+   * file is replaced, not duplicated. Default true.
+   */
+  injectHead?: boolean;
 }
 
 function contentType(name: string): string {
@@ -41,6 +48,11 @@ export function seoPlugin(options: SeoPluginOptions): Plugin {
     configResolved(config) {
       root = config.root;
       outDir = options.outDir ?? config.build.outDir;
+    },
+    transformIndexHtml(html) {
+      if (options.injectHead === false || !options.page) return html;
+      const { head, jsonLd } = getArtifacts();
+      return injectHead(html, head, jsonLd);
     },
     configureServer(server) {
       if (options.serve === false) return;

@@ -193,3 +193,48 @@ describe('next adapter types', () => {
     expect(metadata.openGraph?.type).toBe('article');
   });
 });
+
+describe('seoPlugin head tags', () => {
+  const page = { url: '/', title: 'Harbor Lane Coffee', description: 'Single origin coffee.' };
+  const html = '<!doctype html><html lang="en"><head><title>Old</title></head><body></body></html>';
+
+  const transform = (options: Parameters<typeof seoPlugin>[0], source = html) =>
+    (seoPlugin(options).transformIndexHtml as unknown as (html: string) => string)(source);
+
+  it('adds canonical, social tags and JSON-LD to index.html', () => {
+    const out = transform({ ...buildOptions, page });
+    expect(out).toContain('rel="canonical"');
+    expect(out).toContain('property="og:title"');
+    expect(out).toContain('name="twitter:card"');
+    expect(out).toContain('<script type="application/ld+json">');
+    expect(out).toContain('Organization');
+    expect(out.indexOf('canonical')).toBeLessThan(out.indexOf('</head>'));
+  });
+
+  it('leaves the file alone when injection is off', () => {
+    expect(transform({ ...buildOptions, page, injectHead: false })).toBe(html);
+  });
+
+  it('leaves the file alone when no page was given', () => {
+    const { page: _unused, ...withoutPage } = buildOptions;
+    expect(transform(withoutPage)).toBe(html);
+  });
+
+  it('replaces a title and canonical already in the file instead of adding more', () => {
+    const withCanonical = html.replace('</head>', '<link rel="canonical" href="https://old.example/"></head>');
+    const out = transform({ ...buildOptions, page }, withCanonical);
+    expect(out.match(/<title/g)).toHaveLength(1);
+    expect(out.match(/rel="canonical"/g)).toHaveLength(1);
+    expect(out).toContain('https://harborlane.example/');
+  });
+
+  it('does not touch a file with no head', () => {
+    expect(transform({ ...buildOptions, page }, '<p>bare</p>')).toBe('<p>bare</p>');
+  });
+
+  it('skips the JSON-LD script when there is no graph', () => {
+    const out = transform({ ...buildOptions, page, organization: false, webSite: false });
+    expect(out).toContain('rel="canonical"');
+    expect(out).not.toContain('application/ld+json');
+  });
+});

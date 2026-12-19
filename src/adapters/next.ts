@@ -1,5 +1,5 @@
-import type { BuildSeoOptions, PageMeta, RouteEntry, SeoArtifacts } from '../types.js';
-import { buildSeo } from '../build.js';
+import type { BuildSeoOptions, PageMeta, RouteEntry } from '../types.js';
+import { artifactsFor, buildResponse, type SeoRouteHandler } from '../http.js';
 import { resolveUrl } from '../url.js';
 
 /** The subset of Next's `Metadata` this package fills in. */
@@ -49,36 +49,13 @@ export interface NextSitemapEntry {
   alternates?: { languages: Record<string, string> };
 }
 
-export type RouteHandler = (request?: Request) => Response | Promise<Response>;
-
-const cache = new WeakMap<object, SeoArtifacts>();
-
-function artifactsFor(options: BuildSeoOptions): SeoArtifacts {
-  const cached = cache.get(options);
-  if (cached) return cached;
-  const built = buildSeo(options);
-  cache.set(options, built);
-  return built;
-}
+export type RouteHandler = SeoRouteHandler;
 
 function ogType(type: PageMeta['type'] | undefined): 'website' | 'article' | 'profile' | 'book' {
   if (type === 'article' || type === 'profile') return type;
   return 'website';
 }
 
-function textResponse(body: string, contentType: string): Response {
-  return new Response(body, {
-    headers: {
-      'content-type': `${contentType}; charset=utf-8`,
-      'cache-control': 'public, max-age=3600, s-maxage=86400',
-    },
-  });
-}
-
-/**
- * Builds the `Metadata` object for `app/layout.tsx` or a page. Values are
- * absolute so they behave the same whether or not `metadataBase` is picked up.
- */
 export function nextMetadata(options: BuildSeoOptions): NextMetadata {
   const artifacts = artifactsFor(options);
   const { head } = artifacts;
@@ -156,22 +133,22 @@ export function nextSitemapEntries(options: BuildSeoOptions): NextSitemapEntry[]
 
 /** `app/sitemap.xml/route.ts` */
 export function sitemapHandler(options: BuildSeoOptions): RouteHandler {
-  return () => textResponse(artifactsFor(options).sitemap, 'application/xml');
+  return () => buildResponse(artifactsFor(options).sitemap, 'application/xml');
 }
 
 /** `app/robots.txt/route.ts` */
 export function robotsHandler(options: BuildSeoOptions): RouteHandler {
-  return () => textResponse(artifactsFor(options).robots, 'text/plain');
+  return () => buildResponse(artifactsFor(options).robots, 'text/plain');
 }
 
 /** `app/llms.txt/route.ts` */
 export function llmsTxtHandler(options: BuildSeoOptions): RouteHandler {
-  return () => textResponse(artifactsFor(options).llmsTxt, 'text/plain');
+  return () => buildResponse(artifactsFor(options).llmsTxt, 'text/plain');
 }
 
 /** `app/llms-full.txt/route.ts` */
 export function llmsFullTxtHandler(options: BuildSeoOptions): RouteHandler {
-  return () => textResponse(artifactsFor(options).llmsFullTxt, 'text/plain');
+  return () => buildResponse(artifactsFor(options).llmsFullTxt, 'text/plain');
 }
 
 /** All four route handlers, ready to export from their `route.ts` files. */

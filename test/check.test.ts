@@ -338,3 +338,72 @@ describe('checkPage against a local server', () => {
     expect(text).toContain('hreflang: (none)');
   });
 });
+
+describe('checkPage and sitemap indexes', () => {
+  const page = (canonical: string) =>
+    `<!doctype html><html lang="en"><head><title>A page worth indexing for people</title><link rel="canonical" href="${canonical}"></head><body><h1>Hi</h1></body></html>`;
+
+  function stubFetch(routes: Record<string, () => Response>): typeof fetch {
+    return (async (input: string | URL | Request) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      const key = new URL(url).pathname;
+      const handler = routes[key];
+      if (!handler) return new Response('not found', { status: 404 });
+      return handler();
+    }) as typeof fetch;
+  }
+
+  const robots = () =>
+    new Response('User-agent: *\nAllow: /\nSitemap: https://big.example/sitemap-index.xml\n', { status: 200 });
+
+  it('reads every child of a sitemap index', async () => {
+    const stub = stubFetch({
+      '/robots.txt': robots,
+      '/sitemap-index.xml': () =>
+        new Response(
+          `<sitemapindex><sitemap><loc>https://big.example/one.xml</loc></sitemap><sitemap><loc>https://big.example/two.xml</loc></sitemap><sitemap><loc>https://big.example/missing.xml</loc></sitemap></sitemapindex>`,
+          { status: 200 },
+        ),
+      '/one.xml': () => new Response(`<urlset><url><loc>https://big.example/other</loc></url></urlset>`, { status: 200 }),
+      '/two.xml': () => new Response(`<urlset><url><loc>https://big.example/here</loc></url></urlset>`, { status: 200 }),
+      '/here': () => new Response(page('https://big.example/here'), { status: 200 }),
+      '/llms.txt': () => new Response('# Big\n', { status: 200 }),
+    });
+    const report = await checkPage('https://big.example/here', { fetch: stub });
+    expect(report.files.sitemap?.notes[0]).toBe('2 URLs');
+    expect(report.issues.map((issue) => issue.code)).not.toContain('PAGE_NOT_IN_SITEMAP');
+  });
+
+  it('keeps the URLs it loaded when one child throws', async () => {
+    const stub = (async (input: string | URL | Request) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      const path = new URL(url).pathname;
+      if (path === '/robots.txt') return robots();
+      if (path === '/sitemap-index.xml')
+        return new Response(
+          `<sitemapindex><sitemap><loc>https://big.example/boom.xml</loc></sitemap><sitemap><loc>https://big.example/here.xml</loc></sitemap></sitemapindex>`,
+          { status: 200 },
+        );
+      if (path === '/boom.xml') throw new Error('connection reset');
+      if (path === '/here.xml') return new Response(`<urlset><url><loc>https://big.example/here</loc></url></urlset>`, { status: 200 });
+      if (path === '/here') return new Response(page('https://big.example/here'), { status: 200 });
+      if (path === '/llms.txt') return new Response('# Big\n', { status: 200 });
+      return new Response('not found', { status: 404 });
+    }) as typeof fetch;
+    const report = await checkPage('https://big.example/here', { fetch: stub });
+    expect(report.files.sitemap?.notes[0]).toBe('1 URLs');
+    expect(report.issues.map((issue) => issue.code)).not.toContain('PAGE_NOT_IN_SITEMAP');
+  });
+
+  it('falls back to the index entries when no child loads', async () => {
+    const stub = stubFetch({
+      '/robots.txt': robots,
+      '/sitemap-index.xml': () =>
+        new Response(`<sitemapindex><sitemap><loc>https://big.example/one.xml</loc></sitemap></sitemapindex>`, { status: 200 }),
+      '/here': () => new Response(page('https://big.example/here'), { status: 200 }),
+      '/llms.txt': () => new Response('# Big\n', { status: 200 }),
+    });
+    const report = await checkPage('https://big.example/here', { fetch: stub });
+    expect(report.files.sitemap?.notes[0]).toBe('1 URLs');
+  });
+});

@@ -40,6 +40,8 @@ export { CHANGE_FREQS } from './types.js';
 
 export { buildSeo, normalizeSiteUrl } from './build.js';
 
+export { artifactsFor, buildResponse, createSeoHandlers, type SeoHandlers, type SeoRouteHandler } from './http.js';
+
 export {
   buildSitemap,
   buildSitemapFiles,
@@ -56,6 +58,7 @@ export { buildRobots, buildRobotsWithMeta, type RobotsBuildOptions, type RobotsR
 export { buildLlmsFullTxt, buildLlmsTxt, pagesFromRoutes, type LlmsBuildOptions } from './llms.js';
 
 export { buildHead, renderTags, type HeadBuildOptions } from './head.js';
+export { injectHead } from './inject.js';
 
 export {
   buildAtomFeed,
@@ -114,6 +117,27 @@ export {
 } from './jsonld/index.js';
 
 export { validateSeo, isClean, formatIssues, type ValidationInput } from './validate.js';
+
+export { auditSite, AUDIT_USER_AGENT } from './audit/index.js';
+export { auditToMarkdown, formatAudit } from './audit/report.js';
+export { scoreAudit } from './audit/score.js';
+export { parseDocument, countWords, jsonLdTypes, type ParsedDocument } from './audit/parse.js';
+export { parseRobots, robotsAllows, groupFor, type RobotsFile, type RobotsRule } from './audit/robots.js';
+export { evaluatePage, evaluateSite, mergeIssues, makeIssue, duplicateJsonLdIds, type SiteContext } from './audit/rules.js';
+export {
+  AUDIT_CATEGORIES,
+  CATEGORY_MAX,
+  type AuditCategory,
+  type AuditIssue,
+  type AuditOptions,
+  type AuditReport,
+  type AuditScore,
+  type AuditStats,
+  type LlmsReport,
+  type PageAudit,
+  type RobotsReport,
+  type SitemapReport,
+} from './audit/types.js';
 
 export { escapeHtml, escapeXml, renderXml, type XmlElement } from './xml.js';
 export {

@@ -1,12 +1,12 @@
 # seoforge
 
-Sitemaps, robots.txt, llms.txt, JSON-LD and head tags from one typed config.
+Sitemaps, robots.txt, llms.txt, JSON-LD and head tags from one typed config, plus a CLI that audits a live site and tells you what is wrong.
 
 Every site ends up needing the same handful of files, and they are usually hand-written per project, then left to drift: a sitemap that still lists a deleted page, a canonical that lost its domain, hreflang tags pointing at each other in a loop. `seoforge` takes one description of your site and emits all of it, consistently, with checks that catch the mistakes that quietly cost traffic.
 
-It also checks live pages: `npx seoforge check https://example.com/pricing` fetches a URL and reports the canonical, hreflang, JSON-LD, robots and llms.txt problems it finds.
+It also looks at what you shipped. `npx seoforge audit https://example.com` crawls the site, scores it out of 100 across six areas, and lists every problem with the fix. `npx seoforge check https://example.com/pricing` does the same for a single page.
 
-Zero runtime dependencies. No config file to learn. Everything is a plain function that returns strings.
+Zero runtime dependencies. Everything is a plain function that returns strings, so it fits a build script, a route handler or a test.
 
 ## Install
 
@@ -14,14 +14,28 @@ Zero runtime dependencies. No config file to learn. Everything is a plain functi
 npm install seoforge
 ```
 
-Node 18.17 or newer. Works with ESM and CommonJS. The core entry has no Node imports, so it also runs in edge functions and the browser.
+Node 18.17 or newer. ESM and CommonJS. The core entry has no Node imports, so it also runs in edge functions and the browser.
 
-## Quickstart
+## Sixty seconds
 
-```ts
-import { buildSeo } from 'seoforge';
+```bash
+npx seoforge init --url https://your-site.com
+```
 
-const seo = buildSeo({
+That writes `seo.config.mjs`, with the site name, description and page list filled in from the live page. Open it, fix the route list, then:
+
+```bash
+npx seoforge build --config seo.config.mjs --out public
+npx seoforge audit https://your-site.com
+```
+
+`build` writes `sitemap.xml`, `robots.txt`, `llms.txt` and `llms-full.txt` into `public`, and refuses to write when the checks find an error. `audit` tells you what the live site still gets wrong. Both exit non-zero on failure, so they fit in CI.
+
+The config file is a plain object. Here is the whole shape:
+
+```js
+// seo.config.mjs
+export const seo = {
   site: {
     name: 'Harbor Lane Coffee',
     url: 'https://harborlane.example',
@@ -36,49 +50,74 @@ const seo = buildSeo({
     { url: '/shop', title: 'Shop', description: 'Bags and subscriptions.', lastmod: '2026-12-17', changefreq: 'daily' },
   ],
   robots: { ai: 'deny-training' },
-});
-
-seo.files; // { 'sitemap.xml': '...', 'robots.txt': '...', 'llms.txt': '...', 'llms-full.txt': '...' }
-seo.head.html; // <title>, canonical, hreflang, Open Graph, Twitter, robots meta
-seo.jsonLd; // JSON-LD graph, serialized
-seo.issues; // [{ code: 'MISSING_LASTMOD', severity: 'warning', ... }]
+  page: { url: '/', title: 'Harbor Lane Coffee', description: 'Coffee roasted weekly in Portsmouth.' },
+};
 ```
 
-`seo.files` is everything a static site needs. Write it out and you are done.
-
-### Plain Node
+From code, the same object goes into one call:
 
 ```ts
-// scripts/seo.mjs
-import { generateSeo } from 'seoforge/node';
-import { site, routes } from './site-config.mjs';
+import { buildSeo } from 'seoforge';
+import { seo } from './seo.config.mjs';
 
-const { artifacts, written } = await generateSeo({
-  site,
-  routes,
-  outDir: 'public',
-  log: true,
-});
+const artifacts = buildSeo(seo);
 
-if (artifacts.issues.some((issue) => issue.severity === 'error')) {
-  throw new Error('SEO artifacts have errors, see the log above');
-}
+artifacts.files; // { 'sitemap.xml': '...', 'robots.txt': '...', 'llms.txt': '...', 'llms-full.txt': '...' }
+artifacts.head.html; // <title>, canonical, hreflang, Open Graph, Twitter, robots meta
+artifacts.jsonLd; // the JSON-LD graph, serialized
+artifacts.issues; // [{ code: 'MISSING_LASTMOD', severity: 'warning', ... }]
 ```
 
-```json
-{ "scripts": { "build": "vite build && node scripts/seo.mjs" } }
-```
+There is a runnable demo in `examples/demo`: three plain HTML pages, one config file, one build script. `npm run build && npm run demo` writes a full site to `examples/demo/out`, with the head tags injected into each page.
 
-### The CLI
+## The CLI
 
 ```bash
-npx seoforge build --config seo.config.ts --out public
+npx seoforge init --url https://example.com
+npx seoforge build --config seo.config.mjs --out public
+npx seoforge audit https://example.com --min-score 85
 npx seoforge check https://example.com/pricing
 ```
 
-`build` reads a config file (default export, `seoConfig`, `config` or `seo`, or a function returning one), writes every artifact, prints the issues and exits 1 if any of them is an error. When the checks find an error it writes nothing, so a broken canonical cannot reach the next deploy; `--force` overrides that. Flags: `--config`, `--out`, `--json`, `--quiet`, `--force`.
+### `build`
 
-`check` fetches a live page and reports what is wrong with it, using the same validators as the build:
+Reads a config file (default export, `seoConfig`, `config`, `seo`, or a function returning one), writes every artifact, prints the issues, exits 1 if any of them is an error. On an error it writes nothing, so a broken canonical cannot reach the next deploy; `--force` overrides that. Flags: `--config`, `--out`, `--json`, `--quiet`, `--force`.
+
+### `audit`
+
+Crawls a site and scores it. This is real output, against nodejs.org:
+
+```
+SEO audit of https://nodejs.org
+Score 61/100 (D)  18 pages in 1.3s
+
+Crawlability     15/20  [########--]
+Indexability     18/25  [#######---]
+Structured data   6/15  [####------]
+Content           4/20  [##--------]
+Social            8/10  [########--]
+Answer readiness 10/10  [##########]
+
+Site files
+  WARNING SITEMAP_MISSING_URLS: 11 crawlable page(s) are not in the sitemap.
+  WARNING DUPLICATE_TITLE: 4 title(s) are used on more than one page.
+
+Fixes, highest impact first
+1. [warning] JSONLD_MISSING: The page has no JSON-LD.  (structured data)
+   fix: Describe the page with schema.org: Organization and WebSite on the home page, Article on posts, Product on products.
+   pages: https://nodejs.org/, https://nodejs.org/en, https://nodejs.org/learn and 15 more
+   Structured data lost 9 points in total.
+2. [warning] SITEMAP_MISSING_URLS: 11 crawlable page(s) are not in the sitemap.  (indexability)
+   fix: List every page you want indexed in the sitemap, or drop the ones you do not.
+```
+
+Flags: `--max-pages <n>` (default 25), `--concurrency <n>` (default 4), `--min-score <n>` (exit 1 below it), `--markdown <file>` (write the report as Markdown, handy for a pull request), `--json`, `--no-site-files`, `--quiet`.
+
+Exit codes: 0 clean, 1 below `--min-score` or the crawl found an error, 2 the URL was unusable.
+
+### `check`
+
+Fetches one page and reports what is wrong with it, using the same validators as the build, plus the site files when they are reachable:
 
 ```
 200 https://example.com/pricing
@@ -94,9 +133,17 @@ Issues:
   WARNING CANONICAL_POINTS_ELSEWHERE: This page declares "https://example.com/pricing/" as its canonical, so this URL is a duplicate.
 ```
 
-`--json` prints the whole report as JSON. Exit codes: 0 clean, 1 issues at error level, 2 the command could not run.
+`--json` prints the report as JSON, `--no-site-files` skips robots.txt, the sitemap and llms.txt, `--timeout <ms>` raises the limit. A sitemap index is followed to its children before the page is looked up.
+
+## Frameworks
 
 ### Next.js App Router
+
+```ts
+// lib/seo.ts
+import type { BuildSeoOptions } from 'seoforge';
+export const seoConfig: BuildSeoOptions = { /* the config above */ };
+```
 
 ```ts
 // app/layout.tsx
@@ -118,6 +165,14 @@ export default function sitemap() {
 ```
 
 ```ts
+// app/robots.txt/route.ts
+import { robotsHandler } from 'seoforge/next';
+import { seoConfig } from '@/lib/seo';
+
+export const GET = robotsHandler(seoConfig);
+```
+
+```ts
 // app/llms.txt/route.ts
 import { llmsTxtHandler } from 'seoforge/next';
 import { seoConfig } from '@/lib/seo';
@@ -125,17 +180,9 @@ import { seoConfig } from '@/lib/seo';
 export const GET = llmsTxtHandler(seoConfig);
 ```
 
-For a sitemap you want to control byte for byte, export a route handler instead of using `app/sitemap.ts`:
+Pick one way to serve the sitemap. `app/sitemap.ts` and `app/sitemap.xml/route.ts` cannot both exist: Next uses the file route and ignores the other one, without a warning. Use `sitemapHandler(seoConfig)` in `app/sitemap.xml/route.ts` instead when you want the XML byte for byte.
 
-```ts
-// app/sitemap.xml/route.ts
-import { sitemapHandler } from 'seoforge/next';
-import { seoConfig } from '@/lib/seo';
-
-export const GET = sitemapHandler(seoConfig);
-```
-
-Handlers are built once per config object and reused, so a hot route does not rebuild the sitemap on every request.
+For per-page metadata, call `nextMetadata({ ...seoConfig, page: { url: '/pricing', title: 'Pricing' } })` from that page's `generateMetadata`.
 
 ### Vite
 
@@ -150,13 +197,91 @@ export default defineConfig({
 });
 ```
 
-The plugin writes the files into `build.outDir` after the bundle finishes, and serves the same content from the dev server so `/robots.txt` exists while you work.
+The plugin writes the files into `build.outDir` after the bundle finishes, and serves the same content from the dev server, so `/robots.txt` exists while you work.
 
-`seoforge/vite` types reference `vite`, which is an optional peer dependency. Projects that never import that entry do not need it installed.
+When the config has a `page`, the plugin also puts the generated head tags and JSON-LD into `index.html`, replacing the `<title>` and canonical that were already there instead of adding a second one. Turn that off with `injectHead: false`. For a multi-page app, call `buildHead` per page or use `injectHead` yourself.
+
+`seoforge/vite` types reference `vite`, an optional peer dependency. Projects that never import that entry do not need it installed.
+
+### Astro
+
+```js
+// astro.config.mjs
+import { defineConfig } from 'astro/config';
+import { seoIntegration } from 'seoforge/astro';
+import { seo } from './seo.config.mjs';
+
+export default defineConfig({
+  integrations: [seoIntegration(seo)],
+});
+```
+
+The integration writes the four files into the build output in `astro:build:done`. For a page's head tags, use `buildHead` in your layout, or `injectHead` on the rendered HTML.
+
+For SSR output the hook does not run. Serve the files from endpoints instead:
+
+```ts
+// src/pages/sitemap.xml.ts
+import { createSeoHandlers } from 'seoforge/http';
+import { seo } from '../../seo.config.mjs';
+
+const handlers = createSeoHandlers(seo);
+
+export const GET = handlers.sitemap;
+```
+
+### Nuxt
+
+```ts
+// nuxt.config.ts
+import { seoModule } from 'seoforge/nuxt';
+import { seo } from './seo.config.mjs';
+
+export default defineNuxtConfig({
+  modules: [seoModule(seo)],
+});
+```
+
+The module hooks Nitro's `nitro:build:public-assets` and writes the files next to the public assets, so they land in the output directory on both static and server builds.
+
+### SvelteKit
+
+```ts
+// src/routes/sitemap.xml/+server.ts
+import { createSeoHandlers } from 'seoforge/http';
+import { seo } from '$lib/seo';
+
+const handlers = createSeoHandlers(seo);
+
+export const GET = handlers.sitemap;
+```
+
+The same three lines work for `robots.txt` and `llms.txt`. Add `export const prerender = true` to write them at build time instead of on every request.
+
+### Remix
+
+```ts
+// app/root.tsx
+import type { MetaFunction } from '@remix-run/node';
+import { buildHead } from 'seoforge';
+import { seo } from '~/seo';
+
+export const meta: MetaFunction = ({ location }) => {
+  const head = buildHead({ site: seo.site, page: { url: location.pathname, title: seo.site.name } });
+  return [
+    { title: head.title },
+    ...head.tags
+      .filter((tag) => tag.tag === 'meta' && tag.content)
+      .map((tag) => (tag.name ? { name: tag.name, content: tag.content! } : { property: tag.property!, content: tag.content! })),
+  ];
+};
+```
+
+Write the four files from a build script with `generateSeo` from `seoforge/node`.
 
 ### Anywhere else
 
-`buildSeo` is pure. In an edge function, a Cloudflare Worker, a CLI or a test, call it and return the strings.
+`buildSeo` is pure. In an edge function, a Cloudflare Worker, a CLI or a test, call it and return the strings. `createSeoHandlers` from `seoforge/http` covers anything that turns a `Request` into a `Response`.
 
 ## What the output looks like
 
@@ -218,29 +343,6 @@ Sitemap: https://harborlane.example/sitemap.xml
 ```
 
 `llms-full.txt` carries the same structure with each page's text inlined, for readers that want the whole thing in one file.
-
-### feed.xml
-
-```xml
-<?xml version="1.0" encoding="UTF-8"?>
-<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:atom="http://www.w3.org/2005/Atom">
-  <channel>
-    <title>Harbor Lane Coffee</title>
-    <link>https://harborlane.example</link>
-    <description>Small-batch coffee roasted in Portsmouth, New Hampshire.</description>
-    <language>en-US</language>
-    <lastBuildDate>Thu, 17 Dec 2026 09:30:00 GMT</lastBuildDate>
-    <atom:link href="https://harborlane.example/feed.xml" rel="self" type="application/rss+xml" />
-    <item>
-      <title>Shop coffee</title>
-      <link>https://harborlane.example/shop</link>
-      <guid isPermaLink="true">https://harborlane.example/shop</guid>
-      <description>Single origin bags, blends and subscriptions.</description>
-      <pubDate>Thu, 17 Dec 2026 09:30:00 GMT</pubDate>
-    </item>
-  </channel>
-</rss>
-```
 
 ### JSON-LD
 
@@ -316,29 +418,6 @@ Options: `siteUrl`, `routes`, `defaultChangefreq`, `defaultPriority`, `pretty` (
 
 `buildLlmsTxt({ site, routes, llms })` and `buildLlmsFullTxt(...)`. Pages without a title are skipped unless you set `llms.includeUntitled`. Sections come from `route.section`, in the order they first appear.
 
-### feed.xml
-
-```xml
-<?xml version="1.0" encoding="UTF-8"?>
-<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:atom="http://www.w3.org/2005/Atom">
-  <channel>
-    <title>Harbor Lane Coffee</title>
-    <link>https://harborlane.example</link>
-    <description>Small-batch coffee roasted in Portsmouth, New Hampshire.</description>
-    <language>en-US</language>
-    <lastBuildDate>Thu, 17 Dec 2026 09:30:00 GMT</lastBuildDate>
-    <atom:link href="https://harborlane.example/feed.xml" rel="self" type="application/rss+xml" />
-    <item>
-      <title>Shop coffee</title>
-      <link>https://harborlane.example/shop</link>
-      <guid isPermaLink="true">https://harborlane.example/shop</guid>
-      <description>Single origin bags, blends and subscriptions.</description>
-      <pubDate>Thu, 17 Dec 2026 09:30:00 GMT</pubDate>
-    </item>
-  </channel>
-</rss>
-```
-
 ### Feeds
 
 `buildRssFeed(options)` and `buildAtomFeed(options)` turn the same route list into a feed. Items are sorted newest first, undated routes are dropped unless you set `requireDate: false`, and `limit` caps the count.
@@ -385,6 +464,28 @@ Every builder takes typed input: `Organization` with `logo`, `sameAs` and founde
 
 `buildHead({ site, page })` returns `tags` (an array of tag descriptors), `html` (the rendered block), `canonical`, `alternates`, `robots` and `title`. The robots tag always includes `max-snippet:-1, max-image-preview:large, max-video-preview:-1` unless you override them.
 
+`injectHead(html, head, jsonLd?)` puts that block into a document before `</head>`. A `<title>` or canonical link already in the file is replaced, so a page never carries two of either:
+
+```ts
+import { buildHead, injectHead } from 'seoforge';
+
+const head = buildHead({ site, page: { url: '/pricing', title: 'Pricing' } });
+const html = injectHead(template, head);
+```
+
+### Route handlers
+
+`createSeoHandlers(config)` from `seoforge/http` returns `{ sitemap, robots, llmsTxt, llmsFullTxt, jsonLdScript }`, each a function that returns a `Response` with the right content type and a cache header. Artifacts are built once per config object and reused, so a hot route does not rebuild the sitemap on every request.
+
+```ts
+const handlers = createSeoHandlers(seo);
+export const GET = handlers.robots;
+```
+
+### Writing files
+
+`generateSeo({ ...config, outDir })` from `seoforge/node` builds and writes in one call, returning `{ artifacts, written }`. `writeSeoFiles(artifacts, outDir, options)` does the writing on its own if you already have the artifacts.
+
 ### Validation
 
 `validateSeo({ site, routes, head, jsonLd, artifacts })` returns `Issue[]`, each with `code`, `severity`, `message` and an optional `path`. `isClean(issues)` is true when nothing is at error level. `formatIssues(issues)` prints one line per issue.
@@ -410,82 +511,41 @@ Every builder takes typed input: `Organization` with `logo`, `sameAs` and founde
 
 There are a dozen more at `info` level. Nothing throws: `buildSeo` puts the results on `artifacts.issues` and leaves the decision to you.
 
-## Other frameworks
+## The audit
 
-`buildSeo` is a pure function, so anything with a build step can call it. These are the four patterns people ask about most.
-
-**Astro.** Generate the files in `astro:build:done`, which gives you the output directory.
+`auditSite(url, options)` is what the `audit` command runs. It fetches robots.txt, follows the sitemap (including its children when it is an index), reads llms.txt, then crawls the site breadth first from the seed URL, staying on the same origin and respecting robots.txt.
 
 ```ts
-// astro.config.mjs
-import { defineConfig } from 'astro/config';
-import { generateSeo } from 'seoforge/node';
-import { seoConfig } from './src/seo.mjs';
+import { auditSite, formatAudit } from 'seoforge';
 
-export default defineConfig({
-  integrations: [
-    {
-      name: 'seoforge',
-      hooks: {
-        'astro:build:done': async ({ dir }) => {
-          await generateSeo({ ...seoConfig, outDir: new URL('.', dir).pathname });
-        },
-      },
-    },
-  ],
-});
+const report = await auditSite('https://example.com', { maxPages: 50, checkExternalLinks: true });
+
+console.log(formatAudit(report));
+console.log(report.score.total, report.score.grade); // 74 'C'
 ```
 
-**Remix.** Add the files to `public/` in a build script, and return the head tags from a `meta` export.
+Options: `maxPages` (25), `concurrency` (4), `maxDepth` (3), `timeoutMs` (15000), `followLinks` (true), `checkExternalLinks` (false), `maxExternalChecks` (10), `respectRobots` (true), `siteFiles` (true), `extraUrls` (pages to audit that nothing links to), and `fetch` if you need to stub or proxy.
 
-```ts
-// app/root.tsx
-import type { MetaFunction } from '@remix-run/node';
-import { buildHead } from 'seoforge';
-import { seoConfig } from '~/seo';
+The report has `site`, `stats`, `pages`, `siteIssues`, `issues` (both levels merged by code), `score`, and the `robots`, `sitemap` and `llms` findings. `auditToMarkdown(report)` renders the same thing as Markdown for a pull request or a ticket.
 
-export const meta: MetaFunction = ({ location }) => {
-  const head = buildHead({ site: seoConfig.site, page: { url: location.pathname, title: seoConfig.site.name } });
-  return [
-    { title: head.title },
-    ...head.tags
-      .filter((tag) => tag.tag === 'meta' && tag.content)
-      .map((tag) => (tag.name ? { name: tag.name, content: tag.content! } : { property: tag.property!, content: tag.content! })),
-  ];
-};
-```
+### What it checks
 
-```json
-{ "scripts": { "build": "remix build && node scripts/seo.mjs" } }
-```
+| Area | Points | What it looks at |
+| --- | --- | --- |
+| Crawlability | 20 | HTTP status, redirect chains, HTTPS, broken internal links, robots.txt present and pointing at a sitemap, pages a crawler cannot reach |
+| Indexability | 25 | Canonical present, absolute, pointing at the page itself, noindex, `<html lang>`, viewport, sitemap coverage |
+| Structured data | 15 | JSON-LD present, valid, no duplicate `@id`, an article type on pages that look like articles |
+| Content | 20 | Title present and the right length, description present and the right length, one `<h1>`, thin pages, duplicate titles and descriptions across pages |
+| Social | 10 | Open Graph and Twitter card tags complete enough to render a card |
+| Answer readiness | 10 | llms.txt present with a title and a summary, robots.txt leaves the answer crawlers alone |
 
-**Nuxt.** Write the files in a Nitro `prerender:done` hook, and use the same config for `useSeoMeta`.
+Every issue carries a `code`, the `category`, a `severity`, the pages it was seen on, and a `fix` written as an instruction. Scoring is per page and scaled by how many pages are affected, then capped per category, so one bad page in two hundred does not sink the score and one bad page in three does.
 
-```ts
-// nuxt.config.ts
-import { generateSeo } from 'seoforge/node';
-import { seoConfig } from './seo.config';
+Codes: `HTTP_ERROR`, `REDIRECT_CHAIN`, `SITE_NOT_HTTPS`, `BROKEN_LINKS`, `EXTERNAL_LINK_BROKEN`, `FETCH_FAILED`, `ROBOTS_MISSING`, `ROBOTS_NO_SITEMAP`, `ROBOTS_BLOCKS_ALL`, `ROBOTS_BLOCKS_ANSWER_BOTS`, `SITEMAP_MISSING`, `SITEMAP_MISSING_URLS`, `CANONICAL_MISSING`, `CANONICAL_RELATIVE`, `CANONICAL_ELSEWHERE`, `NOINDEX`, `LANG_MISSING`, `VIEWPORT_MISSING`, `HREFLANG_MISSING_SELF`, `HREFLANG_NO_XDEFAULT`, `JSONLD_MISSING`, `JSONLD_INVALID`, `JSONLD_DUPLICATE_ID`, `JSONLD_NO_ARTICLE_TYPE`, `TITLE_MISSING`, `TITLE_TOO_LONG`, `TITLE_TOO_SHORT`, `DUPLICATE_TITLE`, `DESCRIPTION_MISSING`, `DESCRIPTION_TOO_LONG`, `DUPLICATE_DESCRIPTION`, `THIN_CONTENT`, `IMAGE_ALT_MISSING`, `OG_INCOMPLETE`, `TWITTER_CARD_MISSING`, `LLMS_MISSING`, `LLMS_NO_TITLE`, `LLMS_NO_SUMMARY`.
 
-export default defineNuxtConfig({
-  hooks: {
-    'nitro:build:public-assets': async (nitro) => {
-      await generateSeo({ ...seoConfig, outDir: nitro.options.output.publicDir });
-    },
-  },
-});
-```
+Grades: A from 90, B from 80, C from 70, D from 60, F below that.
 
-**SvelteKit.** Write the files from `prerender` output, or serve them as routes if you are on an adapter that cannot write static files.
-
-```ts
-// src/routes/sitemap.xml/+server.ts
-import { sitemapHandler } from 'seoforge/next';
-import { seoConfig } from '$lib/seo';
-
-export const GET = sitemapHandler(seoConfig);
-```
-
-The handler returns a standard `Response`, which SvelteKit accepts unchanged. The same works for `robots.txt` and `llms.txt`.
+Run it against your own site before and after a change. It takes about a second for a few dozen pages, and it is the fastest way to see what a crawler actually gets.
 
 ## Recipes
 
@@ -494,10 +554,8 @@ The handler returns a standard `Response`, which SvelteKit accepts unchanged. Th
 Give every translated page its own route and point the alternates at each other, including the page itself.
 
 ```ts
-const locales = ['en', 'ar', 'x-default'];
-
 function alternates(paths: Record<string, string>) {
-  return Object.fromEntries(locales.map((locale) => [locale, paths[locale] ?? paths.en]));
+  return Object.fromEntries(['en', 'ar', 'x-default'].map((locale) => [locale, paths[locale] ?? paths.en]));
 }
 
 const routes = [
@@ -506,7 +564,7 @@ const routes = [
 ];
 ```
 
-The validator fails the build when a page's hreflang set does not include itself, which is the mistake that makes Google drop the whole set.
+The validator fails the build when a page's hreflang set does not include itself, which is the mistake that makes Google drop the whole set. The audit reports it on the live page too, as `HREFLANG_MISSING_SELF`.
 
 ### Product pages
 
@@ -571,6 +629,51 @@ buildSeo({
 
 That blocks GPTBot, ClaudeBot, CCBot, Google-Extended and the rest of the training crawlers, while leaving OAI-SearchBot, ChatGPT-User, Claude-User, PerplexityBot, Perplexity-User, DuckAssistBot and the search engines allowed. If you would rather block everything, `ai: 'deny-all'` does that, and `ai: { GPTBot: 'deny', PerplexityBot: 'allow' }` covers the in-between cases.
 
+The audit checks the published file, not the config: `ROBOTS_BLOCKS_ANSWER_BOTS` fires when the live robots.txt blocks the crawlers that fetch pages for answers.
+
+### Audit after deploy
+
+```yaml
+# .github/workflows/seo.yml
+name: SEO
+on:
+  workflow_run:
+    workflows: [Deploy]
+    types: [completed]
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npx seoforge audit https://your-site.com --max-pages 50 --min-score 85 --markdown seo-report.md
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: seo-report
+          path: seo-report.md
+```
+
+`--min-score` makes the job fail below the score you are willing to ship, and the Markdown report is readable without opening a log.
+
+### Hold the config to the rules in a test
+
+`buildSeo` is pure and the checks come back with it, so a test can fail on a broken canonical before the build does:
+
+```ts
+import { buildSeo, isClean, formatIssues } from 'seoforge';
+import { seo } from './seo.config.mjs';
+
+it('builds without errors', () => {
+  const { issues } = buildSeo(seo);
+  expect(isClean(issues), formatIssues(issues)).toBe(true);
+});
+```
+
+The same holds for the live checks: `checkPage(url)` and `auditSite(url)` are plain functions, so a test can point them at a preview URL with its own `fetch`.
+
 ## What AEO and GEO actually do
 
 Worth being blunt, because this corner of the field is full of claims that do not survive contact with a search console.
@@ -583,12 +686,13 @@ Worth being blunt, because this corner of the field is full of claims that do no
 
 ## Design notes
 
-- **No runtime dependencies.** Nothing to audit, nothing to break on a major bump.
-- **Core stays platform-agnostic.** `seoforge` has no Node imports. `seoforge/node`, `seoforge/next` and `seoforge/vite` are the only entries that touch the filesystem or framework types, and `vite` is an optional peer dependency.
+- **No runtime dependencies.** Nothing to audit, nothing to break on a major bump. The crawler uses `fetch`, the parsers are regular expressions over the HTML a server sends, and the CLI reads its arguments from `node:util`.
+- **Core stays platform-agnostic.** `seoforge` has no Node imports. `seoforge/node`, `seoforge/next`, `seoforge/vite`, `seoforge/astro` and `seoforge/nuxt` are the only entries that touch the filesystem or framework types, and `vite` is an optional peer dependency.
 - **Everything is absolute.** Canonicals, `loc` values, hreflang and images are resolved against `site.url` before they are written, because relative ones are the most common cause of a silently ignored tag.
 - **Output is deterministic.** Same input, same bytes, which makes snapshot tests useful instead of annoying.
 - **Merging is explicit.** `jsonLdGraph` merges by `@id`. The validator complains when you build a graph by hand and repeat an id, because that is where two descriptions of the same entity start fighting.
 - **Checks never throw.** You get issues back and decide what is fatal. `buildSeo` does not police your content.
+- **The audit reads what a crawler reads.** No headless browser, no JavaScript execution. If your content only appears after hydration, the audit will tell you it is thin, which is what a crawler sees too.
 
 ## Development
 
@@ -597,9 +701,12 @@ npm install
 npm test          # vitest, includes snapshots of every generated file
 npm run typecheck
 npm run build     # tsup, ESM + CJS + types
+npm run demo      # builds examples/demo into examples/demo/out
 ```
 
 Development needs Node 22.12 or newer, because the test and build tools do. The published package itself runs on Node 18.17 and up.
+
+Tests cover every statement, branch, function and line in `src`, with no exclusions and no ignore comments. The page checks run against a real local HTTP server and the crawler against a stubbed `fetch`, so redirects, robots rules, sitemap indexes and broken links are exercised rather than assumed.
 
 Releases use changesets: `npm run changeset`, then `npm run version` on the release branch.
 

@@ -41,6 +41,7 @@ export interface CheckOptions {
 }
 
 const DEFAULT_TIMEOUT = 15_000;
+const MAX_SITEMAP_CHILDREN = 10;
 const DEFAULT_USER_AGENT = 'seoforge-check/0.1 (+https://github.com/sv1ffff/seoforge)';
 
 const ENTITIES: Record<string, string> = {
@@ -315,9 +316,17 @@ export async function checkPage(url: string, options: CheckOptions = {}): Promis
         const sitemap = await fetchText(resolveUrl(origin, sitemaps[0]), options);
         sitemapUrls = sitemapUrlsFrom(sitemap.body);
         const isIndex = sitemap.body.includes('<sitemapindex');
-        if (isIndex && sitemapUrls[0]) {
-          const child = await fetchText(resolveUrl(origin, sitemapUrls[0]), options);
-          sitemapUrls = sitemapUrlsFrom(child.body);
+        if (isIndex) {
+          const collected: string[] = [];
+          for (const child of sitemapUrls.slice(0, MAX_SITEMAP_CHILDREN)) {
+            try {
+              const childSitemap = await fetchText(resolveUrl(origin, child), options);
+              if (childSitemap.status === 200) collected.push(...sitemapUrlsFrom(childSitemap.body));
+            } catch {
+              // Keep going: one dead child should not hide the URLs the other children list.
+            }
+          }
+          if (collected.length > 0) sitemapUrls = collected;
         }
         files.sitemap = {
           url: sitemaps[0],

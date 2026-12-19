@@ -1,0 +1,529 @@
+import type { IssueSeverity } from '../types.js';
+import type { AuditCategory, AuditIssue, PageAudit } from './types.js';
+
+const SEVERITY_RANK: Record<IssueSeverity, number> = { error: 0, warning: 1, info: 2 };
+
+export function makeIssue(
+  code: string,
+  category: AuditCategory,
+  severity: IssueSeverity,
+  message: string,
+  fix: string,
+  pages: string[] = [],
+): AuditIssue {
+  return { code, category, severity, message, fix, pages, count: pages.length };
+}
+
+function normalise(url: string): string {
+  try {
+    const parsed = new URL(url);
+    parsed.hash = '';
+    const path = parsed.pathname.replace(/\/+$/, '') || '/';
+    return `${parsed.origin}${path}${parsed.search}`;
+  } catch {
+    return url;
+  }
+}
+
+/** Page-level rules. Everything here reads one crawled page and nothing else. */
+export function evaluatePage(page: PageAudit): AuditIssue[] {
+  const issues: AuditIssue[] = [];
+  const add = (code: string, category: AuditCategory, severity: IssueSeverity, message: string, fix: string) => {
+    issues.push(makeIssue(code, category, severity, message, fix, [page.url]));
+  };
+
+  if (page.status >= 400) {
+    add(
+      'HTTP_ERROR',
+      'crawlability',
+      'error',
+      `The page answered ${page.status}.`,
+      'Fix the broken link or restore the page. A 404 that is linked from your own site wastes crawl budget and loses link equity.',
+    );
+  }
+
+  if (page.redirects >= 2) {
+    add(
+      'REDIRECT_CHAIN',
+      'crawlability',
+      'warning',
+      `The page went through ${page.redirects} redirects before it loaded.`,
+      'Point links at the final URL so each hop is one request less for every crawler.',
+    );
+  }
+
+  if (page.noindex) {
+    add(
+      'NOINDEX',
+      'indexability',
+      'warning',
+      'The page carries a noindex robots directive.',
+      'Remove noindex if the page should rank. Keep it for thank-you pages and internal search results.',
+    );
+  }
+
+  if (!page.canonical) {
+    add(
+      'CANONICAL_MISSING',
+      'indexability',
+      'error',
+      'The page has no canonical link.',
+      'Add <link rel="canonical" href="..."> with the absolute URL of this page, or use buildHead() which writes it for you.',
+    );
+  } else if (!/^https?:\/\//i.test(page.canonical)) {
+    add(
+      'CANONICAL_RELATIVE',
+      'indexability',
+      'error',
+      `The canonical is relative ("${page.canonical}").`,
+      'Make the canonical absolute. Search engines ignore relative canonicals.',
+    );
+  } else if (normalise(page.canonical) !== normalise(page.finalUrl)) {
+    add(
+      'CANONICAL_ELSEWHERE',
+      'indexability',
+      'warning',
+      `The canonical points at ${page.canonical}, so this URL is treated as a duplicate.`,
+      'Point the canonical at this page, or redirect this URL to the canonical one.',
+    );
+  }
+
+  const alternates = Object.entries(page.alternates);
+  if (alternates.length > 0) {
+    const self = normalise(page.finalUrl);
+    const hasSelf = alternates.some(([, href]) => {
+      try {
+        return normalise(new URL(href, page.finalUrl).toString()) === self;
+      } catch {
+        return false;
+      }
+    });
+    if (!hasSelf) {
+      add(
+        'HREFLANG_MISSING_SELF',
+        'indexability',
+        'error',
+        'The hreflang set does not include this page.',
+        'Every page in a hreflang set must reference itself. Without it Google drops the whole set.',
+      );
+    }
+    if (!alternates.some(([code]) => code === 'x-default')) {
+      add(
+        'HREFLANG_NO_XDEFAULT',
+        'indexability',
+        'info',
+        'The hreflang set has no x-default.',
+        'Add an x-default entry for visitors whose language you do not publish.',
+      );
+    }
+  }
+
+  if (!page.lang) {
+    add(
+      'LANG_MISSING',
+      'indexability',
+      'warning',
+      'The <html> tag has no lang attribute.',
+      'Add lang="en" (or your language) to <html>. Screen readers and translation tools rely on it.',
+    );
+  }
+
+  if (!page.viewport) {
+    add(
+      'VIEWPORT_MISSING',
+      'crawlability',
+      'warning',
+      'The page has no viewport meta tag.',
+      'Add <meta name="viewport" content="width=device-width, initial-scale=1"> so the page renders properly on phones.',
+    );
+  }
+
+  if (!page.title) {
+    add(
+      'TITLE_MISSING',
+      'content',
+      'error',
+      'The page has no title.',
+      'Write a unique title under 60 characters that says what the page is for.',
+    );
+  } else if (page.title.length > 60) {
+    add(
+      'TITLE_TOO_LONG',
+      'content',
+      'warning',
+      `The title is ${page.title.length} characters, so it will be cut in results.`,
+      'Trim the title to about 60 characters and put the distinguishing words first.',
+    );
+  } else if (page.title.length < 15) {
+    add(
+      'TITLE_TOO_SHORT',
+      'content',
+      'info',
+      `The title is only ${page.title.length} characters.`,
+      'Use the space: a short title usually means a missed keyword or a missed description.',
+    );
+  }
+
+  if (!page.description) {
+    add(
+      'DESCRIPTION_MISSING',
+      'content',
+      'warning',
+      'The page has no meta description.',
+      'Write a 120 to 155 character description that answers the page title. Search engines will otherwise invent one.',
+    );
+  } else if (page.description.length > 160) {
+    add(
+      'DESCRIPTION_TOO_LONG',
+      'content',
+      'warning',
+      `The meta description is ${page.description.length} characters and will be cut.`,
+      'Shorten it to about 155 characters, keeping the useful part first.',
+    );
+  }
+
+  if (page.h1.length === 0) {
+    add(
+      'H1_MISSING',
+      'content',
+      'warning',
+      'The page has no h1.',
+      'Add one h1 that matches what the page is about. It is the cheapest signal you have.',
+    );
+  } else if (page.h1.length > 1) {
+    add(
+      'H1_MULTIPLE',
+      'content',
+      'info',
+      `The page has ${page.h1.length} h1 elements.`,
+      'Keep one h1 and move the rest to h2. Multiple h1s are not fatal, but they blur the page topic.',
+    );
+  }
+
+  if (page.images.missingAlt > 0) {
+    add(
+      'IMAGE_ALT_MISSING',
+      'content',
+      'warning',
+      `${page.images.missingAlt} of ${page.images.total} images have no alt text.`,
+      'Add alt text that describes the image. It is used by screen readers and by image search.',
+    );
+  }
+
+  if (page.wordCount > 0 && page.wordCount < 150) {
+    add(
+      'THIN_CONTENT',
+      'content',
+      'warning',
+      `The page has about ${page.wordCount} words of visible text.`,
+      'Pages with almost no text are hard to rank and hard to quote. Add the answer, the details and the context.',
+    );
+  }
+
+  if (!page.ogTitle || !page.ogImage) {
+    add(
+      'OG_INCOMPLETE',
+      'social',
+      'warning',
+      'Open Graph tags are incomplete.',
+      'Add og:title, og:description and og:image (1200x630) so shared links render as a card instead of a bare URL.',
+    );
+  }
+
+  if (!page.twitterCard) {
+    add(
+      'TWITTER_CARD_MISSING',
+      'social',
+      'info',
+      'The page has no twitter:card tag.',
+      'Add twitter:card, twitter:title and twitter:image. X falls back to Open Graph, but the card type decides the layout.',
+    );
+  }
+
+  const jsonLdError = page.jsonLdBlocks.some(
+    (block) => Boolean(block) && typeof block === 'object' && '__parseError' in (block as object),
+  );
+  if (jsonLdError) {
+    add(
+      'JSONLD_INVALID',
+      'structured-data',
+      'error',
+      'A JSON-LD block is not valid JSON.',
+      'Fix the JSON, or build the block with jsonLdGraph() and serializeJsonLd() so it cannot break.',
+    );
+  } else if (page.jsonLdTypes.length === 0) {
+    add(
+      'JSONLD_MISSING',
+      'structured-data',
+      'warning',
+      'The page has no JSON-LD.',
+      'Describe the page with schema.org: Organization and WebSite on the home page, Article on posts, Product on products.',
+    );
+  }
+
+  const duplicateIds = duplicateJsonLdIds(page.jsonLdBlocks);
+  if (duplicateIds.length > 0) {
+    add(
+      'JSONLD_DUPLICATE_ID',
+      'structured-data',
+      'error',
+      `The JSON-LD graph repeats the @id ${duplicateIds[0]}.`,
+      'Merge nodes that share an @id with jsonLdGraph() instead of shipping two descriptions of the same entity.',
+    );
+  }
+
+  if (page.jsonLdTypes.length > 0 && page.wordCount >= 300 && !page.jsonLdTypes.some(isAnswerType)) {
+    add(
+      'JSONLD_NO_ARTICLE_TYPE',
+      'structured-data',
+      'info',
+      'A long page has JSON-LD but nothing that describes the content itself.',
+      'Add an Article, BlogPosting or Product node so the page can be understood without reading it.',
+    );
+  }
+
+  return issues;
+}
+
+function isAnswerType(type: string): boolean {
+  return ['Article', 'BlogPosting', 'NewsArticle', 'TechArticle', 'Product', 'FAQPage', 'HowTo', 'Event'].includes(type);
+}
+
+/** `@id` values that appear more than once across a page's JSON-LD. */
+export function duplicateJsonLdIds(blocks: unknown[]): string[] {
+  const seen = new Map<string, number>();
+  const visit = (value: unknown): void => {
+    if (Array.isArray(value)) {
+      value.forEach(visit);
+      return;
+    }
+    if (!value || typeof value !== 'object') return;
+    const node = value as Record<string, unknown>;
+    const id = node['@id'];
+    if (typeof id === 'string') seen.set(id, (seen.get(id) ?? 0) + 1);
+    if (Array.isArray(node['@graph'])) visit(node['@graph']);
+  };
+  blocks.forEach(visit);
+  return [...seen.entries()].filter(([, count]) => count > 1).map(([id]) => id);
+}
+
+export interface SiteContext {
+  origin: string;
+  https: boolean;
+  sitemapUrls: string[];
+  robotsFound: boolean;
+  robotsHasSitemap: boolean;
+  robotsBlocksAll: boolean;
+  robotsBlocksAnswerBots: boolean;
+  llmsFound: boolean;
+  llmsHasTitle: boolean;
+  llmsHasSummary: boolean;
+  siteFilesChecked: boolean;
+}
+
+/** Site-wide rules: things that only make sense once several pages are known. */
+export function evaluateSite(pages: PageAudit[], context: SiteContext): AuditIssue[] {
+  const issues: AuditIssue[] = [];
+  const okPages = pages.filter((page) => page.status < 400);
+
+  if (!context.https) {
+    issues.push(
+      makeIssue(
+        'SITE_NOT_HTTPS',
+        'crawlability',
+        'error',
+        'The site is served over plain HTTP.',
+        'Serve it over HTTPS and redirect http to https. Browsers mark plain HTTP pages as not secure.',
+      ),
+    );
+  }
+
+  const broken = pages.filter((page) => page.status >= 400).map((page) => page.url);
+  if (broken.length > 0) {
+    issues.push(
+      makeIssue(
+        'BROKEN_LINKS',
+        'crawlability',
+        'error',
+        `${broken.length} linked page(s) answer with an error.`,
+        'Fix or remove the links. Crawlers spend a fixed budget, and every dead end costs a page that could have been indexed.',
+        broken,
+      ),
+    );
+  }
+
+  if (context.siteFilesChecked) {
+    if (!context.robotsFound) {
+      issues.push(
+        makeIssue(
+          'ROBOTS_MISSING',
+          'crawlability',
+          'warning',
+          'There is no robots.txt.',
+          'Add one with buildRobots(): it declares the sitemap and says what AI crawlers may do.',
+        ),
+      );
+    } else {
+      if (!context.robotsHasSitemap) {
+        issues.push(
+          makeIssue(
+            'ROBOTS_NO_SITEMAP',
+            'crawlability',
+            'warning',
+            'robots.txt does not point at a sitemap.',
+            'Add a Sitemap: line so crawlers find every URL in one request.',
+          ),
+        );
+      }
+      if (context.robotsBlocksAll) {
+        issues.push(
+          makeIssue(
+            'ROBOTS_BLOCKS_ALL',
+            'crawlability',
+            'error',
+            'robots.txt disallows everything.',
+            'Remove the blanket Disallow. Nothing on the site can be indexed while it is there.',
+          ),
+        );
+      }
+      if (context.robotsBlocksAnswerBots) {
+        issues.push(
+          makeIssue(
+            'ROBOTS_BLOCKS_ANSWER_BOTS',
+            'answer-readiness',
+            'warning',
+            'robots.txt blocks the crawlers that fetch pages for AI answers.',
+            'Keep ChatGPT-User, OAI-SearchBot, Claude-User, Perplexity-User and similar allowed. Blocking them removes you from answers without protecting anything.',
+          ),
+        );
+      }
+    }
+
+    if (context.sitemapUrls.length === 0) {
+      issues.push(
+        makeIssue(
+          'SITEMAP_MISSING',
+          'crawlability',
+          'error',
+          'No usable sitemap was found.',
+          'Generate one with buildSitemap() and point robots.txt at it.',
+        ),
+      );
+    }
+  }
+
+  if (context.sitemapUrls.length > 0) {
+    const listed = new Set(context.sitemapUrls.map(normalise));
+    const missing = okPages.filter((page) => !listed.has(normalise(page.finalUrl))).map((page) => page.url);
+    if (missing.length > 0) {
+      issues.push(
+        makeIssue(
+          'SITEMAP_MISSING_URLS',
+          'indexability',
+          'warning',
+          `${missing.length} crawlable page(s) are not in the sitemap.`,
+          'List every page you want indexed in the sitemap, or drop the ones you do not.',
+          missing,
+        ),
+      );
+    }
+  }
+
+  if (context.siteFilesChecked && !context.llmsFound) {
+    issues.push(
+      makeIssue(
+        'LLMS_MISSING',
+        'answer-readiness',
+        'info',
+        'There is no llms.txt.',
+        'Add one with buildLlmsTxt(). It costs nothing and gives readers a clean index of the site.',
+      ),
+    );
+  } else if (context.llmsFound && !context.llmsHasTitle) {
+    issues.push(
+      makeIssue('LLMS_NO_TITLE', 'answer-readiness', 'warning', 'llms.txt has no level-one heading.', 'Start the file with "# Your site name".'),
+    );
+  } else if (context.llmsFound && !context.llmsHasSummary) {
+    issues.push(
+      makeIssue(
+        'LLMS_NO_SUMMARY',
+        'answer-readiness',
+        'info',
+        'llms.txt has no summary blockquote.',
+        'Add a "> one line about the site" blockquote under the heading.',
+      ),
+    );
+  }
+
+  const titleGroups = groupBy(okPages, (page) => page.title);
+  const duplicateTitles = [...titleGroups.entries()].filter(([title, group]) => title && group.length > 1);
+  if (duplicateTitles.length > 0) {
+    issues.push(
+      makeIssue(
+        'DUPLICATE_TITLE',
+        'content',
+        'warning',
+        `${duplicateTitles.length} title(s) are used on more than one page.`,
+        'Give every page a unique title. Duplicate titles make pages compete with each other.',
+        duplicateTitles.flatMap(([, group]) => group.map((page) => page.url)),
+      ),
+    );
+  }
+
+  const descriptionGroups = groupBy(okPages, (page) => page.description);
+  const duplicateDescriptions = [...descriptionGroups.entries()].filter(
+    ([description, group]) => description && group.length > 1,
+  );
+  if (duplicateDescriptions.length > 0) {
+    issues.push(
+      makeIssue(
+        'DUPLICATE_DESCRIPTION',
+        'content',
+        'info',
+        `${duplicateDescriptions.length} meta description(s) are reused across pages.`,
+        'Write a description for each page. Reused ones read as boilerplate in results.',
+        duplicateDescriptions.flatMap(([, group]) => group.map((page) => page.url)),
+      ),
+    );
+  }
+
+  return issues;
+}
+
+function groupBy(pages: PageAudit[], key: (page: PageAudit) => string | undefined): Map<string, PageAudit[]> {
+  const groups = new Map<string, PageAudit[]>();
+  for (const page of pages) {
+    const value = key(page);
+    if (!value) continue;
+    const list = groups.get(value) ?? [];
+    list.push(page);
+    groups.set(value, list);
+  }
+  return groups;
+}
+
+/** Merges page and site issues by code, keeping the affected page list. */
+export function mergeIssues(siteIssues: AuditIssue[], pages: PageAudit[]): AuditIssue[] {
+  const byCode = new Map<string, AuditIssue>();
+
+  const add = (issue: AuditIssue) => {
+    const existing = byCode.get(issue.code);
+    if (!existing) {
+      byCode.set(issue.code, { ...issue, pages: [...issue.pages], count: issue.pages.length });
+      return;
+    }
+    for (const page of issue.pages) {
+      if (!existing.pages.includes(page)) existing.pages.push(page);
+    }
+    existing.count = existing.pages.length;
+  };
+
+  siteIssues.forEach(add);
+  for (const page of pages) page.issues.forEach(add);
+
+  return [...byCode.values()].sort((left, right) => {
+    const severity = SEVERITY_RANK[left.severity] - SEVERITY_RANK[right.severity];
+    if (severity !== 0) return severity;
+    return right.count - left.count || left.code.localeCompare(right.code);
+  });
+}

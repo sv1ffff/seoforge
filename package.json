@@ -1,6 +1,6 @@
 {
   "name": "seoforge",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Sitemaps, robots.txt, llms.txt, JSON-LD, feeds and head tags from one typed config, plus a CLI that checks live pages. Framework agnostic, zero runtime dependencies.",
   "keywords": [
     "seo",
@@ -84,6 +84,36 @@
         "types": "./dist/cli.d.cts",
         "default": "./dist/cli.cjs"
       }
+    },
+    "./http": {
+      "import": {
+        "types": "./dist/http.d.ts",
+        "default": "./dist/http.js"
+      },
+      "require": {
+        "types": "./dist/http.d.cts",
+        "default": "./dist/http.cjs"
+      }
+    },
+    "./astro": {
+      "import": {
+        "types": "./dist/astro.d.ts",
+        "default": "./dist/astro.js"
+      },
+      "require": {
+        "types": "./dist/astro.d.cts",
+        "default": "./dist/astro.cjs"
+      }
+    },
+    "./nuxt": {
+      "import": {
+        "types": "./dist/nuxt.d.ts",
+        "default": "./dist/nuxt.js"
+      },
+      "require": {
+        "types": "./dist/nuxt.d.cts",
+        "default": "./dist/nuxt.cjs"
+      }
     }
   },
   "files": [
@@ -103,7 +133,8 @@
     "changeset": "changeset",
     "version": "changeset version",
     "release": "npm run build && changeset publish",
-    "prepublishOnly": "npm run clean && npm run build && npm run typecheck && npm test"
+    "prepublishOnly": "npm run clean && npm run build && npm run typecheck && npm test",
+    "demo": "node examples/demo/build.mjs"
   },
   "peerDependencies": {
     "vite": ">=4.0.0"

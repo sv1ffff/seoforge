@@ -29,6 +29,8 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm run smoke
+      - run: npm run demo
+      - run: test -f examples/demo/out/sitemap.xml && test -f examples/demo/out/robots.txt
       - run: npm pack --dry-run
 
       - name: Pack the tarball for the runtime job
