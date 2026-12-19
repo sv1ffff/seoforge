@@ -1,0 +1,45 @@
+name: Releases
+
+# Creates a GitHub release for every tag that does not have one, using the
+# matching CHANGELOG section as the notes. Run it from the Actions tab when an
+# older version went out without a release.
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: releases-backfill
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  backfill:
+    name: Backfill missing releases
+    if: github.repository == 'sv1ffff/seoforge'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Create a release for every tag without one
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          created=0
+          for tag in $(git tag --sort=creatordate); do
+            version="${tag#v}"
+            if gh release view "$tag" >/dev/null 2>&1; then
+              echo "$tag already has a release"
+              continue
+            fi
+            node scripts/release-notes.mjs "$version" > /tmp/notes.md
+            gh release create "$tag" --title "$tag" --notes-file /tmp/notes.md --verify-tag
+            created=$((created + 1))
+          done
+          echo "created $created release(s)"

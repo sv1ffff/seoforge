@@ -48,3 +48,35 @@ jobs:
           echo "tags pushed: $(git tag --points-at HEAD | tr '\n' ' ')"
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Create a GitHub release for each published version
+        if: steps.changesets.outputs.published == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PUBLISHED: ${{ steps.changesets.outputs.publishedPackages }}
+        run: |
+          # publishedPackages is a JSON array of the packages changesets just
+          # published: [{"name":"seoforge","version":"0.6.1"}]
+          echo "$PUBLISHED" | node --input-type=module -e '
+            import { readFileSync } from "node:fs";
+            const packages = JSON.parse(readFileSync(0, "utf8"));
+            const versions = packages.filter((pkg) => pkg.name === "seoforge").map((pkg) => pkg.version);
+            console.log(versions.join("\n"));
+          ' > /tmp/versions.txt
+
+          if [ ! -s /tmp/versions.txt ]; then
+            echo "nothing published by this run, no release to create"
+            exit 0
+          fi
+
+          while read -r version; do
+            tag="v$version"
+            node scripts/release-notes.mjs "$version" > /tmp/notes.md
+            if gh release view "$tag" >/dev/null 2>&1; then
+              echo "release $tag already exists, updating its notes"
+              gh release edit "$tag" --notes-file /tmp/notes.md
+            else
+              echo "creating release $tag"
+              gh release create "$tag" --title "$tag" --notes-file /tmp/notes.md --verify-tag
+            fi
+          done < /tmp/versions.txt
