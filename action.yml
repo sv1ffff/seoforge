@@ -25,6 +25,18 @@ inputs:
     description: Directory for the Markdown and HTML reports.
     required: false
     default: seo-report
+  baseline:
+    description: Path to an earlier report.json. When it exists the run is compared against it.
+    required: false
+    default: ''
+  save-baseline:
+    description: Path to write this run's report to, for the next run to compare against. Empty to skip.
+    required: false
+    default: ''
+  fail-on-regression:
+    description: Fail the job when the score drops or something new appears at error level.
+    required: false
+    default: 'true'
 
 outputs:
   score:
@@ -33,6 +45,12 @@ outputs:
   grade:
     description: The letter grade for the score.
     value: ${{ steps.audit.outputs.grade }}
+  delta:
+    description: Change in score since the baseline, or 0 when there was no baseline.
+    value: ${{ steps.audit.outputs.delta }}
+  regressed:
+    description: "true when the score dropped or a new error appeared."
+    value: ${{ steps.audit.outputs.regressed }}
 
 runs:
   using: composite
@@ -49,6 +67,9 @@ runs:
         INPUT_MAX_PAGES: ${{ inputs.max-pages }}
         INPUT_VERSION: ${{ inputs.version }}
         INPUT_REPORT: ${{ inputs.report }}
+        INPUT_BASELINE: ${{ inputs.baseline }}
+        INPUT_SAVE_BASELINE: ${{ inputs.save-baseline }}
+        INPUT_FAIL_ON_REGRESSION: ${{ inputs.fail-on-regression }}
       run: node "${{ github.action_path }}/action/run.mjs"
 
     - if: always()

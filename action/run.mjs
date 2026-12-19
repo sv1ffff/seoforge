@@ -2,7 +2,7 @@
 // writes the score to the job summary and to the action outputs.
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 const url = process.env.INPUT_URL;
 const minScore = process.env.INPUT_MIN_SCORE || '80';
@@ -63,6 +63,35 @@ try {
 
 writeFileSync(jsonPath, JSON.stringify(report, null, 2), 'utf8');
 
+const baselinePath = process.env.INPUT_BASELINE || '';
+const saveBaselinePath = process.env.INPUT_SAVE_BASELINE || '';
+const failOnRegression = (process.env.INPUT_FAIL_ON_REGRESSION || 'true') !== 'false';
+
+let comparison = null;
+if (baselinePath) {
+  try {
+    const previous = JSON.parse(readFileSync(baselinePath, 'utf8'));
+    const beforeCodes = new Set((previous.issues ?? []).map((issue) => issue.code));
+    const afterCodes = new Set((report.issues ?? []).map((issue) => issue.code));
+    const introduced = (report.issues ?? []).filter((issue) => !beforeCodes.has(issue.code));
+    comparison = {
+      before: previous.score?.total ?? 0,
+      after: report.score?.total ?? 0,
+      delta: (report.score?.total ?? 0) - (previous.score?.total ?? 0),
+      introduced,
+      fixed: (previous.issues ?? []).filter((issue) => !afterCodes.has(issue.code)),
+    };
+    comparison.regressed = comparison.delta < 0 || introduced.some((issue) => issue.severity === 'error');
+  } catch (error) {
+    console.warn(`seoforge: no usable baseline at ${baselinePath} (${error.message}). Comparing nothing.`);
+  }
+}
+
+if (saveBaselinePath) {
+  mkdirSync(dirname(saveBaselinePath), { recursive: true });
+  writeFileSync(saveBaselinePath, `${JSON.stringify(report, null, 2)}\n`, 'utf8');
+}
+
 const score = report.score?.total ?? 0;
 const grade = report.score?.grade ?? 'F';
 const issues = report.issues ?? [];
@@ -76,6 +105,15 @@ const summary = [
   '',
   ...issues.slice(0, 10).map((issue) => `- **${issue.severity}** \`${issue.code}\`: ${issue.message}`),
   '',
+  ...(comparison
+    ? [
+        '',
+        `### Since the last run: ${comparison.before} -> ${comparison.after} (${comparison.delta > 0 ? '+' : ''}${comparison.delta})`,
+        comparison.introduced.length > 0 ? `New: ${comparison.introduced.map((issue) => issue.code).join(', ')}` : 'Nothing new.',
+        comparison.fixed.length > 0 ? `Fixed: ${comparison.fixed.map((issue) => issue.code).join(', ')}` : '',
+      ]
+    : []),
+  '',
   `Reports: \`${markdownPath}\`, \`${htmlPath}\``,
 ].join('\n');
 
@@ -84,7 +122,14 @@ if (process.env.GITHUB_STEP_SUMMARY) {
   writeFileSync(process.env.GITHUB_STEP_SUMMARY, `${summary}\n`, { flag: 'a' });
 }
 if (process.env.GITHUB_OUTPUT) {
-  writeFileSync(process.env.GITHUB_OUTPUT, `score=${score}\ngrade=${grade}\n`, { flag: 'a' });
+  const delta = comparison ? comparison.delta : 0;
+  const regressed = comparison ? comparison.regressed : false;
+  writeFileSync(process.env.GITHUB_OUTPUT, `score=${score}\ngrade=${grade}\ndelta=${delta}\nregressed=${regressed}\n`, { flag: 'a' });
+}
+
+if (comparison && comparison.regressed && failOnRegression) {
+  console.error(`seoforge: regression since the baseline (${comparison.before} -> ${comparison.after}).`);
+  process.exit(1);
 }
 
 if (Number(score) < Number(minScore)) {

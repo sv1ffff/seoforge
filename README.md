@@ -539,6 +539,117 @@ export const GET = handlers.robots;
 
 There are a dozen more at `info` level. Nothing throws: `buildSeo` puts the results on `artifacts.issues` and leaves the decision to you.
 
+## Between deploys
+
+`compareAudits(before, after)` reads two reports and answers the question a deploy check should ask: did this change make anything worse?
+
+```ts
+import { compareAudits, formatComparison } from 'seoforge';
+
+const comparison = compareAudits(previousReport, currentReport);
+console.log(formatComparison(comparison));
+// SEO score 82 -> 74 (-8) for https://harborlane.example
+// Regression: yes
+// New: CANONICAL_MISSING
+```
+
+It reports the score and category deltas, what was fixed, what is new, and what got worse without changing its code. `regressed` is true when the score dropped or something new appeared at error level. The CLI does the same with files:
+
+```bash
+npx seoforge audit https://your-site.com --save-baseline seo-baseline.json
+npx seoforge audit https://your-site.com --baseline seo-baseline.json --fail-on-regression
+```
+
+`--badge badge.svg` writes a shields-style SVG with the score and the grade, for a README that tells the truth about the site it links to.
+
+### Watching a site on a schedule
+
+The action takes `baseline` and `save-baseline`, so a nightly run can fail when the site gets worse, and a scheduled failure is what GitHub emails the owner about:
+
+```yaml
+name: SEO watch
+on:
+  schedule: [{ cron: '0 6 * * *' }]
+  workflow_dispatch:
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: sv1ffff/seoforge@v1
+        with:
+          url: https://your-site.com
+          min-score: 80
+          baseline: .seo/baseline.json
+          save-baseline: .seo/baseline.json
+      - name: Keep the new baseline
+        if: always()
+        uses: actions/cache@v4
+        with:
+          path: .seo
+          key: seo-baseline
+```
+
+The step summary gets the score, the delta, the new findings and the fixed ones, so the email links to something readable.
+
+## IndexNow
+
+Bing, Yandex, Seznam and Naver read IndexNow, so a page you just published can be picked up in minutes instead of at the next crawl. Host the key file first:
+
+```ts
+import { indexNowKeyFile, submitIndexNow } from 'seoforge';
+
+const { path, body } = indexNowKeyFile(process.env.INDEXNOW_KEY);
+// write `body` to `path` on the site, e.g. public/1a2b3c4d5e6f.txt
+
+const result = await submitIndexNow({ key: process.env.INDEXNOW_KEY, urls: changedUrls });
+```
+
+From a shell, after a deploy:
+
+```bash
+npx seoforge indexnow https://your-site.com/new-page https://your-site.com/pricing \
+  --key a1b2c3d4e5f60718
+```
+
+The command prints the key file path and its contents, submits the URLs, and exits non-zero when the endpoint refuses the submission. `--dry-run` shows what would be sent.
+
+## What your own pages should link to
+
+The crawl already knows what each page is about and which links it carries, so the suggestions cost nothing extra:
+
+```ts
+import { extractEntities, findProfiles, suggestInternalLinks, weakestPages } from 'seoforge';
+
+suggestInternalLinks(report);
+// [{ from: 'https://site/pricing', to: 'https://site/plans', anchor: 'Plans', shared: ['rate', 'weekly'], score: 2 }]
+
+extractEntities(report);
+// [{ name: 'Fieldnote Studio', pages: 4, mentions: 9 }, ...]
+
+findProfiles(html);
+// [{ url: 'https://github.com/fieldnote-studio', label: 'GitHub' }, ...]
+
+weakestPages(report);
+// the pages with the most findings, worst first
+```
+
+`findProfiles` reads the links a page already publishes rather than guessing a handle, so the `sameAs` list only ever contains accounts that exist.
+
+## Questions your pages already answer
+
+A heading that is phrased as a question and the paragraph under it are a real answer, and marking them up is what makes a page quotable:
+
+```ts
+import { faqFromHtml, faqNode } from 'seoforge';
+
+const items = faqFromHtml(await readFile('faq.html', 'utf8'));
+const node = faqNode(items, { url: 'https://harborlane.example/faq' });
+```
+
+Headings that are not questions, and questions with no paragraph under them, are skipped. Nothing is invented, and `faqNode` builds the `FAQPage` shape that `validateJsonLd` already knows how to check.
+
 ## Site presets
 
 A shop, a blog, a SaaS and a docs site want different robots rules and different graph nodes. `sitePreset` gives you those as a partial config:
@@ -592,7 +703,7 @@ The report has `site`, `stats`, `pages`, `siteIssues`, `issues` (both levels mer
 
 Every issue carries a `code`, the `category`, a `severity`, the pages it was seen on, and a `fix` written as an instruction. Scoring is per page and scaled by how many pages are affected, then capped per category, so one bad page in two hundred does not sink the score and one bad page in three does.
 
-Codes: `HTTP_ERROR`, `REDIRECT_CHAIN`, `SITE_NOT_HTTPS`, `BROKEN_LINKS`, `EXTERNAL_LINK_BROKEN`, `FETCH_FAILED`, `ROBOTS_MISSING`, `ROBOTS_NO_SITEMAP`, `ROBOTS_BLOCKS_ALL`, `ROBOTS_BLOCKS_ANSWER_BOTS`, `SITEMAP_MISSING`, `SITEMAP_MISSING_URLS`, `CANONICAL_MISSING`, `CANONICAL_RELATIVE`, `CANONICAL_ELSEWHERE`, `NOINDEX`, `LANG_MISSING`, `VIEWPORT_MISSING`, `HREFLANG_MISSING_SELF`, `HREFLANG_NO_XDEFAULT`, `JSONLD_MISSING`, `JSONLD_INVALID`, `JSONLD_DUPLICATE_ID`, `JSONLD_NO_ARTICLE_TYPE`, `TITLE_MISSING`, `TITLE_TOO_LONG`, `TITLE_TOO_SHORT`, `DUPLICATE_TITLE`, `DESCRIPTION_MISSING`, `DESCRIPTION_TOO_LONG`, `DUPLICATE_DESCRIPTION`, `THIN_CONTENT`, `IMAGE_ALT_MISSING`, `OG_INCOMPLETE`, `TWITTER_CARD_MISSING`, `LLMS_MISSING`, `LLMS_NO_TITLE`, `LLMS_NO_SUMMARY`.
+Codes: `HTTP_ERROR`, `REDIRECT_CHAIN`, `SITE_NOT_HTTPS`, `BROKEN_LINKS`, `EXTERNAL_LINK_BROKEN`, `FETCH_FAILED`, `HEADING_MULTIPLE_H1`, `HEADING_SKIP`, `LINK_EMPTY_TEXT`, `NO_MAIN_LANDMARK`, `FORM_INPUT_NO_LABEL`, `ROBOTS_MISSING`, `ROBOTS_NO_SITEMAP`, `ROBOTS_BLOCKS_ALL`, `ROBOTS_BLOCKS_ANSWER_BOTS`, `SITEMAP_MISSING`, `SITEMAP_MISSING_URLS`, `CANONICAL_MISSING`, `CANONICAL_RELATIVE`, `CANONICAL_ELSEWHERE`, `NOINDEX`, `LANG_MISSING`, `VIEWPORT_MISSING`, `HREFLANG_MISSING_SELF`, `HREFLANG_NO_XDEFAULT`, `JSONLD_MISSING`, `JSONLD_INVALID`, `JSONLD_DUPLICATE_ID`, `JSONLD_NO_ARTICLE_TYPE`, `TITLE_MISSING`, `TITLE_TOO_LONG`, `TITLE_TOO_SHORT`, `DUPLICATE_TITLE`, `DESCRIPTION_MISSING`, `DESCRIPTION_TOO_LONG`, `DUPLICATE_DESCRIPTION`, `THIN_CONTENT`, `IMAGE_ALT_MISSING`, `OG_INCOMPLETE`, `TWITTER_CARD_MISSING`, `LLMS_MISSING`, `LLMS_NO_TITLE`, `LLMS_NO_SUMMARY`.
 
 Grades: A from 90, B from 80, C from 70, D from 60, F below that.
 

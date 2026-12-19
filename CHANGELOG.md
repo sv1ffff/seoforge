@@ -1,5 +1,17 @@
 # seoforge
 
+## 0.4.0
+
+- **IndexNow.** `submitIndexNow()` tells Bing, Yandex, Seznam and Naver about the pages that changed, so a deploy is picked up in minutes. `indexNowKeyFile()` gives the file to host at the root of the site, and `seoforge indexnow <url...> --key <key>` does it from a shell, with `--dry-run` for CI.
+- **Deploy comparison.** `compareAudits(before, after)` says what the score did, what was fixed, what is new and what got worse. `audit --baseline`, `--save-baseline` and `--fail-on-regression` make it a gate, and `--badge <file>` writes a shields-style SVG with the score and grade.
+- **Scheduled monitoring.** The GitHub Action takes `baseline`, `save-baseline` and `fail-on-regression`, so a nightly run fails when the site gets worse and puts the delta and the new findings in the job summary.
+- **Internal link suggestions.** `suggestInternalLinks()` names the pages on your own site that should link to each other and do not yet, with the words they share and the anchor text to use. `weakestPages()` ranks the pages that need work first.
+- **Entities and profiles.** `extractEntities()` collects the names a site keeps returning to from its titles and headings. `findProfiles()` reads the profile links a page already publishes, so a `sameAs` list only contains accounts that exist.
+- **Questions from real content.** `faqFromHtml()` turns headings that are questions, and the paragraph under each one, into FAQ entries, and `faqNode()` builds the `FAQPage` node. Nothing is invented.
+- **Headings, landmarks and labels.** The audit now reads every heading level, the `main` landmark, links with no readable text and inputs with no label, and reports `HEADING_MULTIPLE_H1`, `HEADING_SKIP`, `LINK_EMPTY_TEXT`, `NO_MAIN_LANDMARK` and `FORM_INPUT_NO_LABEL`.
+- **Smaller installs.** The published package no longer ships source maps: 309 KB instead of 865 KB. The release workflow now pushes the tags changesets creates, and the tags for 0.1.1, 0.2.0 and 0.3.0 exist at the commits npm recorded.
+- **Tests.** 699 tests, 100% statement, branch, function and line coverage across `src`, with no coverage exclusions or ignore comments.
+
 ## 0.3.0
 
 - **Open Graph images.** `ogImagePng({ title, description, site, domain })` draws a 1200 by 630 card and encodes it as a PNG, with no font file and no image library: the type is a stroke font built into the package and the compression is the platform's own deflate stream. The headline shrinks to fit three lines. `ogImageRaster` returns the pixels, `wrapText` previews the line breaks and `ogImageTags` writes the meta tags. Works in Node, workers and browsers.
