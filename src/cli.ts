@@ -7,7 +7,7 @@ import type { BuildSeoOptions, Issue, SeoArtifacts } from './types.js';
 import { buildSeo } from './build.js';
 import { checkPage, fetchPage, formatReport, type CheckOptions, type PageCheck } from './check.js';
 import { auditSite } from './audit/index.js';
-import { auditToMarkdown, formatAudit } from './audit/report.js';
+import { auditToHtml, auditToMarkdown, formatAudit } from './audit/report.js';
 import type { AuditOptions } from './audit/types.js';
 
 const USAGE = `seoforge <command> [options]
@@ -20,7 +20,7 @@ Commands:
   check <url> [--json] [--no-site-files] [--timeout <ms>]
       Fetch a live page and report canonical, hreflang, JSON-LD, robots and llms.txt problems.
 
-  audit <url> [--max-pages <n>] [--concurrency <n>] [--min-score <n>] [--json] [--markdown <file>]
+  audit <url> [--max-pages <n>] [--concurrency <n>] [--min-score <n>] [--json] [--markdown <file>] [--html <file>]
       Crawl a site, score six areas out of 100, and list every problem with a fix.
 
   init [--url <url>] [--out <file>] [--force]
@@ -119,6 +119,7 @@ async function runAudit(args: string[], io: CliIo, options: CliOptions): Promise
       concurrency: { type: 'string' },
       'min-score': { type: 'string' },
       markdown: { type: 'string' },
+      html: { type: 'string' },
       'no-site-files': { type: 'boolean', default: false },
       quiet: { type: 'boolean', short: 'q', default: false },
     },
@@ -151,9 +152,14 @@ async function runAudit(args: string[], io: CliIo, options: CliOptions): Promise
     io.stdout(formatAudit(report));
   }
 
-  if (parsed.values.markdown) {
-    const file = resolve(options.cwd ?? process.cwd(), parsed.values.markdown);
-    await writeFile(file, auditToMarkdown(report), 'utf8');
+  const reports: Array<[string | undefined, string]> = [
+    [parsed.values.markdown, auditToMarkdown(report)],
+    [parsed.values.html, auditToHtml(report)],
+  ];
+  for (const [name, body] of reports) {
+    if (!name) continue;
+    const file = resolve(options.cwd ?? process.cwd(), name);
+    await writeFile(file, body, 'utf8');
     if (!parsed.values.quiet && !parsed.values.json) io.stdout(`\nwrote ${file}`);
   }
 

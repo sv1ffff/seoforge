@@ -123,6 +123,7 @@ export {
 
 export { validateSeo, isClean, formatIssues, type ValidationInput } from './validate.js';
 export { validateJsonLd, type JsonLdValidationOptions } from './jsonld/validate.js';
+export { PRESETS, sitePreset, type SitePreset, type SitePresetName } from './presets.js';
 export {
   hreflangMatrix,
   localizedRoutes,
@@ -131,7 +132,7 @@ export {
 } from './hreflang.js';
 
 export { auditSite, AUDIT_USER_AGENT } from './audit/index.js';
-export { auditToMarkdown, formatAudit } from './audit/report.js';
+export { auditToHtml, auditToMarkdown, formatAudit } from './audit/report.js';
 export { scoreAudit } from './audit/score.js';
 export { parseDocument, countWords, jsonLdTypes, type ParsedDocument } from './audit/parse.js';
 export { parseRobots, robotsAllows, groupFor, type RobotsFile, type RobotsRule } from './audit/robots.js';

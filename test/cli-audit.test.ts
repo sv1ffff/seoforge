@@ -108,6 +108,17 @@ describe('audit command', () => {
     expect(io.out.join('\n')).toContain('wrote');
   });
 
+  it('writes an html report', async () => {
+    const dir = await tempDir();
+    const io = collector();
+    const code = await runCli(['audit', base, '--html', 'report.html', '--max-pages', '2'], io, { cwd: dir });
+    expect(code).toBe(0);
+    const html = await readFile(join(dir, 'report.html'), 'utf8');
+    expect(html.startsWith('<!doctype html>')).toBe(true);
+    expect(html).toContain('SEO audit of');
+    expect(io.out.join('\n')).toContain('wrote');
+  });
+
   it('writes markdown to an absolute path without a cwd and stays quiet with json', async () => {
     const dir = await tempDir();
     const target = join(dir, 'abs.md');
