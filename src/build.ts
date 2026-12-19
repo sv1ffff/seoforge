@@ -91,7 +91,7 @@ export function buildSeo(options: BuildSeoOptions): SeoArtifacts {
     'llms-full.txt': llmsFullTxt,
   };
 
-  const sitemap = files[sitemapSet.entry] ?? '';
+  const sitemap = sitemapSet.content;
   const sitemapIndex = sitemapSet.entry !== 'sitemap.xml' ? sitemap : undefined;
 
   const artifacts: SeoArtifacts = {

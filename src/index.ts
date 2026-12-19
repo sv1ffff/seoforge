@@ -3,6 +3,8 @@ export type {
   ArticleInput,
   BreadcrumbItem,
   BuildSeoOptions,
+  EventInput,
+  ItemListInput,
   ChangeFreq,
   FaqItem,
   HeadResult,
@@ -29,6 +31,8 @@ export type {
   RouteEntry,
   SeoArtifacts,
   SiteInfo,
+  SoftwareApplicationInput,
+  VideoObjectInput,
   SitemapOptions,
   WebSiteInput,
 } from './types.js';
@@ -54,6 +58,29 @@ export { buildLlmsFullTxt, buildLlmsTxt, pagesFromRoutes, type LlmsBuildOptions 
 export { buildHead, renderTags, type HeadBuildOptions } from './head.js';
 
 export {
+  buildAtomFeed,
+  buildRssFeed,
+  itemsFromRoutes,
+  rfc822Date,
+  type FeedItem,
+  type FeedOptions,
+} from './feed.js';
+
+export {
+  checkPage,
+  checkPageSnapshot,
+  decodeEntities,
+  fetchPage,
+  formatReport,
+  parseAttributes,
+  parsePage,
+  type CheckOptions,
+  type PageCheck,
+  type PageSnapshot,
+  type SiteFileReport,
+} from './check.js';
+
+export {
   AI_CRAWLERS,
   AI_CRAWLER_NAMES,
   aiCrawlerGroups,
@@ -67,7 +94,9 @@ export {
   article,
   breadcrumbList,
   clean,
+  event,
   faqPage,
+  itemList,
   jsonLdGraph,
   jsonLdScriptTag,
   localBusiness,
@@ -77,7 +106,9 @@ export {
   personOrOrganization,
   product,
   SCHEMA_CONTEXT,
+  softwareApplication,
   serializeJsonLd,
+  videoObject,
   webSite,
   type JsonLdGraph,
 } from './jsonld/index.js';

@@ -13,14 +13,8 @@ export interface SeoPluginOptions extends BuildSeoOptions {
   serve?: boolean;
 }
 
-const CONTENT_TYPES: Record<string, string> = {
-  xml: 'application/xml; charset=utf-8',
-  txt: 'text/plain; charset=utf-8',
-};
-
 function contentType(name: string): string {
-  const extension = name.split('.').pop() ?? '';
-  return CONTENT_TYPES[extension] ?? 'text/plain; charset=utf-8';
+  return name.endsWith('.xml') ? 'application/xml; charset=utf-8' : 'text/plain; charset=utf-8';
 }
 
 /**
@@ -44,7 +38,6 @@ export function seoPlugin(options: SeoPluginOptions): Plugin {
 
   return {
     name: 'seoforge',
-    apply: () => true,
     configResolved(config) {
       root = config.root;
       outDir = options.outDir ?? config.build.outDir;
@@ -53,7 +46,7 @@ export function seoPlugin(options: SeoPluginOptions): Plugin {
       if (options.serve === false) return;
       server.middlewares.use((request, response, next) => {
         const raw = request.url ?? '';
-        const path = raw.split('?')[0]?.replace(/^\/+/, '') ?? '';
+        const path = raw.split('?')[0]!.replace(/^\/+/, '');
         const files = getArtifacts().files;
         if (!path || !(path in files)) {
           next();

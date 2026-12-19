@@ -65,29 +65,34 @@ export interface AiCrawlerGroupSet {
  * Turns a policy into robots.txt groups. Crawlers that share a rule set are
  * grouped, so the file stays readable instead of repeating one rule per bot.
  */
+const PRESET_PURPOSES: Record<'deny-training' | 'deny-all', CrawlerPurpose[] | null> = {
+  'deny-training': ['training'],
+  'deny-all': null,
+};
+
+function presetPolicy(policy: 'deny-training' | 'deny-all'): Record<string, 'allow' | 'deny'> {
+  const deniedPurposes = PRESET_PURPOSES[policy];
+  const map: Record<string, 'allow' | 'deny'> = {};
+  for (const crawler of AI_CRAWLERS) {
+    const deny = deniedPurposes === null || deniedPurposes.includes(crawler.purpose);
+    map[crawler.agent] = deny ? 'deny' : 'allow';
+  }
+  return map;
+}
+
+/**
+ * Turns a policy into robots.txt groups. Crawlers that share a rule set are
+ * grouped, so the file stays readable instead of repeating one rule per bot.
+ */
 export function aiCrawlerGroups(policy: AiCrawlerPolicy | undefined): AiCrawlerGroupSet {
   if (!policy || policy === 'allow-all') return { groups: [], unknownAgents: [] };
 
-  if (typeof policy === 'string') {
-    const denied =
-      policy === 'deny-all'
-        ? AI_CRAWLERS.map((crawler) => crawler.agent)
-        : AI_CRAWLERS.filter((crawler) => crawler.purpose !== 'user' && crawler.purpose !== 'search').map(
-            (crawler) => crawler.agent,
-          );
-    const deniedSet = new Set(denied);
-    const allowed = AI_CRAWLERS.filter((crawler) => !deniedSet.has(crawler.agent)).map((crawler) => crawler.agent);
-
-    const groups: RobotsGroup[] = [];
-    if (denied.length > 0) groups.push({ userAgent: denied, disallow: ['/'] });
-    if (allowed.length > 0) groups.push({ userAgent: allowed, allow: ['/'] });
-    return { groups, unknownAgents: [] };
-  }
-
+  const map = typeof policy === 'string' ? presetPolicy(policy) : policy;
   const allowed: string[] = [];
   const denied: string[] = [];
   const unknownAgents: string[] = [];
-  for (const [agent, rule] of Object.entries(policy)) {
+
+  for (const [agent, rule] of Object.entries(map)) {
     const name = agent.trim();
     if (!name) continue;
     if (!isAiCrawler(name) && name !== '*') unknownAgents.push(name);

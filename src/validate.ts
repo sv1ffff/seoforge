@@ -21,13 +21,12 @@ function issue(code: string, severity: Issue['severity'], message: string, path?
   return { code, severity, message, ...(path ? { path } : {}) };
 }
 
-function parseJsonLd(input: ValidationInput['jsonLd']): { nodes: JsonLdNode[]; error?: string } {
-  if (input === undefined) return { nodes: [] };
+function parseJsonLd(input: NonNullable<ValidationInput['jsonLd']>): { nodes: JsonLdNode[]; error?: string } {
   if (typeof input === 'string') {
     if (!input.trim()) return { nodes: [] };
     try {
       const parsed = JSON.parse(input) as unknown;
-      return parseJsonLd(parsed as ValidationInput['jsonLd']);
+      return parseJsonLd(parsed as NonNullable<ValidationInput['jsonLd']>);
     } catch {
       return { nodes: [], error: 'JSON-LD is not valid JSON, so search engines will ignore the whole block.' };
     }
@@ -152,7 +151,9 @@ export function validateSeo(input: ValidationInput): Issue[] {
     if (!/^sitemap:/im.test(artifacts.robots)) {
       issues.push(issue('ROBOTS_MISSING_SITEMAP', 'warning', 'robots.txt has no Sitemap line, so crawlers only find the sitemap if you submit it by hand.'));
     }
-    const agents = [...artifacts.robots.matchAll(/^user-agent:\s*(.+)$/gim)].map((match) => match[1]?.trim() ?? '');
+    const agents = [...artifacts.robots.matchAll(/^user-agent:\s*(.+)$/gim)].map((match) =>
+      match[0].replace(/^user-agent:\s*/i, '').trim(),
+    );
     if (agents.length > 0 && !agents.some((agent) => isAiCrawler(agent))) {
       issues.push(issue('ROBOTS_NO_AI_GROUPS', 'info', 'robots.txt has no AI crawler groups. If you have an opinion about AI crawlers, write it down here instead of leaving it to defaults.'));
     }

@@ -118,7 +118,7 @@ export function buildHead(options: HeadBuildOptions): HeadResult {
 }
 
 function guessImageType(url: string): string {
-  const clean = url.split('?')[0]?.toLowerCase() ?? '';
+  const clean = url.toLowerCase().replace(/\?.*$/, '');
   if (clean.endsWith('.png')) return 'image/png';
   if (clean.endsWith('.webp')) return 'image/webp';
   if (clean.endsWith('.avif')) return 'image/avif';

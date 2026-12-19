@@ -20,7 +20,13 @@ export function resolveUrl(siteUrl: string, pathOrUrl: string): string {
   if (/^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed)) return trimmed;
   const base = siteUrl.endsWith('/') ? siteUrl : `${siteUrl}/`;
   const relative = trimmed.startsWith('/') ? trimmed.slice(1) : trimmed;
-  return new URL(relative, base).toString();
+  try {
+    return new URL(relative, base).toString();
+  } catch {
+    // A site URL that is not absolute is a validation finding, not a crash:
+    // join the strings so the rest of the build still runs and reports it.
+    return `${base}${relative}`;
+  }
 }
 
 export function normalizeTrailingSlash(url: string, mode: 'preserve' | 'always' | 'never'): string {

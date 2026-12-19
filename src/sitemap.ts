@@ -131,6 +131,8 @@ export interface SitemapFileSet {
   files: Record<string, string>;
   /** The file the robots.txt `Sitemap:` line should point at. */
   entry: string;
+  /** Contents of the entry file. */
+  content: string;
   /** URL count across all files. */
   urlCount: number;
 }
@@ -146,9 +148,11 @@ export function buildSitemapFiles(options: SitemapOptions): SitemapFileSet {
   const indexFileName = options.indexFileName ?? DEFAULT_INDEX_FILE;
 
   if (entries.length <= SITEMAP_MAX_URLS) {
+    const content = urlsetXml(entries, pretty);
     return {
-      files: { [DEFAULT_FILE]: urlsetXml(entries, pretty) },
+      files: { [DEFAULT_FILE]: content },
       entry: DEFAULT_FILE,
+      content,
       urlCount: entries.length,
     };
   }
@@ -178,11 +182,12 @@ export function buildSitemapFiles(options: SitemapOptions): SitemapFileSet {
     pretty,
   );
 
-  files[indexFileName] =
+  const content =
     `<?xml version="1.0" encoding="UTF-8"?>${newline}` +
     `<sitemapindex xmlns="${SITEMAP_NAMESPACE}">${newline}${body}</sitemapindex>${newline}`;
+  files[indexFileName] = content;
 
-  return { files, entry: indexFileName, urlCount: entries.length };
+  return { files, entry: indexFileName, content, urlCount: entries.length };
 }
 
 /** Flattens routes into the URLs a sitemap would contain, for checks and tests. */
