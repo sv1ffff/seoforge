@@ -145,7 +145,9 @@ interface Wrapped {
 function ellipsis(lines: string[], perLine: number): string[] {
   const out = [...lines];
   const last = out.length - 1;
-  out[last] = `${out[last]!.slice(0, Math.max(1, perLine - 3))}...`;
+  const cut = out[last]!.slice(0, Math.max(1, perLine - 3)).replace(/[,;:.\s]+$/, '');
+  const space = cut.lastIndexOf(' ');
+  out[last] = `${space > 0 ? cut.slice(0, space) : cut}...`;
   return out;
 }
 

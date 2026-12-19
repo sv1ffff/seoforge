@@ -4,6 +4,8 @@ import type { Plugin } from 'vite';
 import type { BuildSeoOptions, SeoArtifacts } from '../types.js';
 import { buildSeo } from '../build.js';
 import { injectHead } from '../inject.js';
+import { formatLint, lintHtml } from '../lint.js';
+import { resolveUrl } from '../url.js';
 
 export interface SeoPluginOptions extends BuildSeoOptions {
   /** Where to write the files. Defaults to Vite's `build.outDir`. */
@@ -18,6 +20,11 @@ export interface SeoPluginOptions extends BuildSeoOptions {
    * file is replaced, not duplicated. Default true.
    */
   injectHead?: boolean;
+  /**
+   * Print the page rules as warnings in the dev server when a page is missing a
+   * canonical, a description or something else the audit would flag. Default true.
+   */
+  lint?: boolean;
 }
 
 function contentType(name: string): string {
@@ -37,6 +44,9 @@ export function seoPlugin(options: SeoPluginOptions): Plugin {
   let root = process.cwd();
   let outDir = 'dist';
   let artifacts: SeoArtifacts | undefined;
+  let dev = false;
+  let warn: ((message: string) => void) | undefined;
+  const seen = new Set<string>();
 
   const getArtifacts = (): SeoArtifacts => {
     if (!artifacts) artifacts = buildSeo(options);
@@ -48,13 +58,20 @@ export function seoPlugin(options: SeoPluginOptions): Plugin {
     configResolved(config) {
       root = config.root;
       outDir = options.outDir ?? config.build.outDir;
+      dev = config.command === 'serve';
     },
     transformIndexHtml(html) {
+      if (dev && options.lint !== false && warn && !seen.has(html)) {
+        seen.add(html);
+        const pageUrl = resolveUrl(options.site.url, options.page?.url ?? '/');
+        for (const line of formatLint(lintHtml(html, { url: pageUrl }))) warn(`seoforge: ${line}`);
+      }
       if (options.injectHead === false || !options.page) return html;
       const { head, jsonLd } = getArtifacts();
       return injectHead(html, head, jsonLd);
     },
     configureServer(server) {
+      warn = (message: string) => server.config.logger.warn(message);
       if (options.serve === false) return;
       server.middlewares.use((request, response, next) => {
         const raw = request.url ?? '';

@@ -239,6 +239,11 @@ describe('wrapText and textWidth', () => {
     expect(wrapped.lines[1]!.endsWith('...')).toBe(true);
   });
 
+  it('cuts at a word boundary when there is one', () => {
+    const wrapped = wrapText('alpha beta gamma delta epsilon', { size: 70, maxWidth: 600, maxLines: 1 });
+    expect(wrapped.lines[0]).toBe('alpha...');
+  });
+
   it('handles a title that is only spaces', () => {
     expect(wrapText('   ', { size: 70, maxWidth: 300, maxLines: 2 })).toEqual({ lines: [], truncated: false });
   });

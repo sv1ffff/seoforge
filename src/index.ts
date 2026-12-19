@@ -134,6 +134,7 @@ export {
   type OgTheme,
   type Raster,
 } from './og/index.js';
+export { lintHtml, formatLint, type LintOptions } from './lint.js';
 export { PRESETS, sitePreset, type SitePreset, type SitePresetName } from './presets.js';
 export {
   hreflangMatrix,
