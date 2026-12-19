@@ -1,5 +1,11 @@
 # seoforge
 
+## 0.6.0
+
+- **Setup prompts for AI coding tools.** Five prompts you paste into Codex, Claude, Gemini or Antigravity, opencode, or any other tool, each one telling it to read the README first, install the package, run `seoforge init --url`, detect the framework the project actually uses and wire the matching adapter, confirm the build emits the sitemap, robots.txt, llms.txt and head tags with a canonical on every page, audit the preview and fix every error, then show the diff and the score before and after. They are written per tool rather than duplicated: Codex is told to work in the repo and run commands itself, Claude to explore first and finish in one session, Gemini and Antigravity to check the built pages in a browser, opencode to keep the change reviewable. The prompts are in the README and in `docs/ai-prompts.md`, and a test compares the two blocks so they cannot drift.
+- **Internal link suggestions skip noindex pages.** `suggestInternalLinks` no longer suggests a noindex page as a target, and no longer produces suggestions from one. Pages around it keep theirs.
+- **Tests.** 858 tests, 100% statement, branch, function and line coverage across `src`. The prompt tests check that both copies are identical, that every prompt carries all five steps, the adapter names and the no-invention rule, and that each one fits in a single paste.
+
 ## 0.5.3
 
 - **A deliberate noindex page is not a problem page.** A page marked noindex was reported three times over: as missing from the sitemap (which is exactly what a noindex page should be), as thin content, and as an indexability problem that pulled the category score down. The audit now reports it once, as information, and leaves it out of the sitemap, duplicate-title, duplicate-description and content checks. A crawl error on such a page is still reported.
