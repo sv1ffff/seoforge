@@ -17,7 +17,7 @@
 <meta name="twitter:description" content="Sitemap, robots.txt, llms.txt, JSON-LD and Open Graph cards from one typed config, plus a live-site audit.">
 <meta name="twitter:image" content="https://seoforge.saiff.cyou/og.png">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/styles.css?v=2">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -27,7 +27,7 @@
       "name": "seoforge",
       "applicationCategory": "DeveloperApplication",
       "operatingSystem": "Node 18.17+, edge runtimes, browsers",
-      "softwareVersion": "0.4.0",
+      "softwareVersion": "0.6.0",
       "description": "Sitemaps, robots.txt, llms.txt, JSON-LD, feeds and Open Graph cards from one typed config, plus a CLI that audits a live site.",
       "url": "https://seoforge.saiff.cyou/",
       "codeRepository": "https://github.com/sv1ffff/seoforge",
@@ -94,7 +94,7 @@
 <main>
 
 <section class="hero wrap">
-  <p class="eyebrow">v0.4.0 · MIT · zero runtime dependencies</p>
+  <p class="eyebrow">v0.6.0 · MIT · zero runtime dependencies</p>
   <h1>Everything a crawler reads,<br>from one config.</h1>
   <p class="lede">
     seoforge writes your sitemap, robots.txt, llms.txt, JSON-LD, feeds and Open Graph cards
@@ -228,6 +228,24 @@
       </ul>
     </div>
     <div class="card">
+      <h3>Your own data</h3>
+      <ul>
+        <li><code>createSearchConsoleClient()</code>: your Search Console property, with <code>query()</code>, <code>inspect()</code> and <code>listSitemaps()</code></li>
+        <li><code>findOpportunities()</code>: the queries sitting just off page one, and the ones that rank but nobody clicks</li>
+        <li><code>npx seoforge gsc --property https://your-site.com/</code> prints the same thing in a terminal</li>
+        <li><code>buildProductFeed()</code>: the Google Merchant XML feed, with prices, availability, GTIN and shipping</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Moving in, and extending</h3>
+      <ul>
+        <li><code>npx seoforge migrate</code> reads a next-sitemap or next-seo config and writes <code>seo.config.mjs</code>, then says what needs a decision</li>
+        <li><code>npx seoforge explain CANONICAL_MISSING</code>: what a rule means, why it costs you, how to fix it</li>
+        <li><code>definePlugin()</code>: your own rules, scored like the built-in ones</li>
+        <li>The Vite plugin keeps a live report at <code>/__seoforge</code> while you work</li>
+      </ul>
+    </div>
+    <div class="card">
       <h3>After the deploy</h3>
       <ul>
         <li><code>submitIndexNow()</code>: tell Bing, Yandex, Seznam and Naver which URLs changed</li>
@@ -297,6 +315,84 @@ Structured data  15/15  [##########]
 </main>
 
 
+<section class="wrap" id="prompts">
+  <div class="section-head">
+    <h2>Set it up with your AI tool</h2>
+    <p>Copy the prompt for the tool you use, paste it into a fresh session inside your project, and let it do the wiring. Each prompt asks the tool to read the package README first, so it works from the real API instead of guessing, and each one ends with the same two pieces of evidence: the diff and the score.</p>
+  </div>
+  <div class="prompt-grid">
+    <article class="prompt-card">
+      <div class="prompt-head"><h3>Codex</h3><button type="button" class="copy-prompt" data-copy-target="#prompt-0">Copy</button></div>
+      <pre class="prompt-body" id="prompt-0">Set up seoforge in this repository. Work in the repo, run commands yourself, and do not ask me to run them.
+
+1. Read node_modules/seoforge/README.md if it is installed, otherwise read https://github.com/sv1ffff/seoforge#readme. Use only APIs it documents. If a call you want is not in the README, run `npx seoforge explain &lt;RULE_CODE&gt;` or leave it out. Do not invent options.
+2. Install it: `npm install seoforge`.
+3. Generate the starter config from the live site: `npx seoforge init --url &lt;SITE_URL&gt;`, then edit seo.config.mjs so the routes match the pages that actually exist.
+4. Read package.json and the directory layout and decide which framework this is: Next.js App Router or Pages, Vite, Astro, Nuxt, SvelteKit, Remix, or plain Node. Wire the matching adapter from the README (`seoforge/next`, `seoforge/vite`, `seoforge/astro`, `seoforge/nuxt`, `seoforge/node`, or `seoforge/http` for a route handler). If the framework is not one of those, add a build step that runs `npx seoforge build --out public`.
+5. Make sure a production build writes sitemap.xml, robots.txt and llms.txt, and that every page has a canonical plus its head tags.
+6. Build, serve the preview, then run `npx seoforge audit &lt;PREVIEW_URL&gt;`. Fix every error it reports, rebuild, and run it again until it is clean.
+7. Show me `git diff --stat` and the full diff, then the audit score before and after. Stop there; do not commit.</pre>
+    </article>
+    <article class="prompt-card">
+      <div class="prompt-head"><h3>Claude</h3><button type="button" class="copy-prompt" data-copy-target="#prompt-1">Copy</button></div>
+      <pre class="prompt-body" id="prompt-1">Set up seoforge in this project. Explore first, then edit, then verify with commands you run yourself.
+
+Read the package README before writing any code: node_modules/seoforge/README.md, or https://github.com/sv1ffff/seoforge#readme. Use only the APIs it documents and do not invent an option or an import; check any rule you meet with `npx seoforge explain &lt;RULE_CODE&gt;` rather than guessing.
+
+Then:
+1. `npm install seoforge`
+2. `npx seoforge init --url &lt;SITE_URL&gt;` to write seo.config.mjs, and fill in the real routes.
+3. Identify the framework from package.json and the file tree, and wire the adapter the README gives for it: seoforge/next, seoforge/vite, seoforge/astro, seoforge/nuxt, seoforge/node, or seoforge/http. Say which one you picked and why.
+4. Confirm a production build emits sitemap.xml, robots.txt and llms.txt, and that each page carries a canonical and its head tags.
+5. Run the preview, then `npx seoforge audit &lt;PREVIEW_URL&gt;` and fix every error. Re-run until clean.
+6. Finish with the diff and the score before and after. Do not commit, and do not leave a todo list behind: finish the work in this session.</pre>
+    </article>
+    <article class="prompt-card">
+      <div class="prompt-head"><h3>Gemini and Antigravity</h3><button type="button" class="copy-prompt" data-copy-target="#prompt-2">Copy</button></div>
+      <pre class="prompt-body" id="prompt-2">Configure seoforge for this project. Use your tools: read the files, run the commands, check the result in the browser where that helps.
+
+Start by reading the package README (node_modules/seoforge/README.md, or https://github.com/sv1ffff/seoforge#readme). Treat it as the only source of truth for the API. Anything it does not document, do not write.
+
+1. `npm install seoforge`
+2. `npx seoforge init --url &lt;SITE_URL&gt;`, then make seo.config.mjs describe the real routes.
+3. Detect the framework from package.json and the source tree, and wire the matching adapter from the README: seoforge/next, seoforge/vite, seoforge/astro, seoforge/nuxt, seoforge/node, or seoforge/http. In an agentic IDE, prefer editing the framework config directly over adding a new script.
+4. Verify a production build writes sitemap.xml, robots.txt and llms.txt, and that every page has a canonical and head tags. Open the built pages to confirm the tags are in the HTML.
+5. Run the preview and `npx seoforge audit &lt;PREVIEW_URL&gt;`, fix every error, and repeat until the audit is clean.
+6. Report the diff and the score before and after. Do not commit.</pre>
+    </article>
+    <article class="prompt-card">
+      <div class="prompt-head"><h3>opencode</h3><button type="button" class="copy-prompt" data-copy-target="#prompt-3">Copy</button></div>
+      <pre class="prompt-body" id="prompt-3">Wire seoforge into this project end to end.
+
+First read node_modules/seoforge/README.md, or the README at https://github.com/sv1ffff/seoforge#readme if it is not installed yet. Do not use an API, option or import the README does not show, and do not invent one. For a rule code you meet, `npx seoforge explain &lt;RULE_CODE&gt;` prints what it means and how to fix it.
+
+Steps:
+1. `npm install seoforge`
+2. `npx seoforge init --url &lt;SITE_URL&gt;` and adjust the generated seo.config.mjs to the pages that exist.
+3. Work out the framework from package.json and the tree, then wire the adapter the README documents for it: seoforge/next, seoforge/vite, seoforge/astro, seoforge/nuxt, seoforge/node, seoforge/http. Keep the change small enough to review in one sitting.
+4. Check that a production build writes sitemap.xml, robots.txt and llms.txt, and that pages carry a canonical and their head tags.
+5. Serve the build and run `npx seoforge audit &lt;PREVIEW_URL&gt;`. Fix every error it reports, then run it again until it passes.
+6. Show the diff and the audit score before and after, then stop without committing.</pre>
+    </article>
+    <article class="prompt-card">
+      <div class="prompt-head"><h3>Any other AI tool</h3><button type="button" class="copy-prompt" data-copy-target="#prompt-4">Copy</button></div>
+      <pre class="prompt-body" id="prompt-4">You are setting up seoforge, a zero-dependency SEO package, in this project.
+
+Ground rules: read the package README before writing code (node_modules/seoforge/README.md, or https://github.com/sv1ffff/seoforge#readme), use only the API it documents, and never invent an option or an import. If you meet a rule code you do not recognise, run `npx seoforge explain &lt;RULE_CODE&gt;`.
+
+Do this, in order:
+1. Install it with `npm install seoforge`, or the equivalent command for the package manager this project already uses.
+2. Run `npx seoforge init --url &lt;SITE_URL&gt;` and edit seo.config.mjs so it lists the real routes.
+3. Find the framework the project uses, and wire the adapter the README gives for it: seoforge/next, seoforge/vite, seoforge/astro, seoforge/nuxt, seoforge/node, or seoforge/http. If none fits, add a build step that runs `npx seoforge build --out public`.
+4. Confirm a production build emits sitemap.xml, robots.txt and llms.txt, and that every page has a canonical and its head tags.
+5. Run `npx seoforge audit &lt;PREVIEW_URL&gt;` against the built site, fix every error, and run it again until clean.
+6. Show the diff and the score before and after. Do not commit.</pre>
+    </article>
+  </div>
+  <div class="prompt-foot"><p>Two things worth knowing before you paste one:</p>
+    <ul class="prompt-notes"><li>Replace <code>&lt;SITE_URL&gt;</code> and <code>&lt;PREVIEW_URL&gt;</code> with your own. The preview URL is whatever your framework serves locally, such as <code>http://localhost:3000</code>; the audit crawls it like any other site.</li><li>The prompts ask for the diff and the score because those are the two things that tell you whether it worked. A setup that compiles and a site that scores 40 is not a finished setup.</li></ul></div>
+</section>
+
 <section class="wrap" id="faq">
   <div class="section-head">
     <h2>Questions</h2>
@@ -343,7 +439,7 @@ Structured data  15/15  [##########]
   <p class="wrap fine" id="self-score">This page was audited with seoforge: 100/100 (A), 1 page.</p>
 </footer>
 
-<script src="/assets/audit.js"></script>
-<script src="/app.js"></script>
+<script src="/assets/audit.js?v=2"></script>
+<script src="/app.js?v=2"></script>
 </body>
 </html>

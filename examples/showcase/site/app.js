@@ -251,6 +251,17 @@
     });
   }
 
+  // Prompt cards: copy the text of the block the button points at.
+  document.addEventListener('click', function (event) {
+    var btn = event.target && event.target.closest ? event.target.closest('[data-copy-target]') : null;
+    if (!btn) return;
+    var source = document.querySelector(btn.getAttribute('data-copy-target'));
+    if (!source) return;
+    copy(source.textContent || '', btn);
+    btn.classList.add('copied');
+    setTimeout(function () { btn.classList.remove('copied'); }, 1400);
+  });
+
   // A link like /?url=example.com runs the audit straight away.
   var preset = new URLSearchParams(location.search).get('url');
   if (preset) run(preset);

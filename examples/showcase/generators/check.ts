@@ -1,5 +1,5 @@
-import { auditSite } from '../src/audit/index.js';
-import { formatAudit } from '../src/audit/report.js';
+import { auditSite } from '../../../src/audit/index.js';
+import { formatAudit } from '../../../src/audit/report.js';
 
 const target = process.argv[2] ?? 'https://seoforge.saiff.cyou';
 const rewrite = process.argv[3];

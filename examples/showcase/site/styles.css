@@ -210,8 +210,9 @@ h3 { font-size: 16px; margin: 0 0 10px; font-weight: 600; }
 .fine { font-size: 12.5px; color: var(--muted); margin-top: 26px; font-family: var(--mono); }
 
 @media (max-width: 620px) {
-  .hero { padding-top: 44px; }
-  .top-nav { gap: 14px; font-size: 13px; }
+  .hero { padding-top: 40px; }
+  .top-nav { gap: 16px; font-size: 13px; }
+  .top-nav a:nth-child(-n + 4) { display: none; }
   .issue { grid-template-columns: 1fr; gap: 8px; }
   .score-site { margin-left: 0; text-align: left; }
   section.wrap { padding: 44px 20px; }
@@ -224,3 +225,19 @@ h3 { font-size: 16px; margin: 0 0 10px; font-weight: 600; }
 .faq summary:hover { color: var(--accent); }
 .faq p { color: var(--muted); font-size: 14.5px; margin: 10px 0 2px; max-width: 700px; }
 .faq code { font-size: 13px; color: var(--ink); }
+
+/* prompts */
+.prompt-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; }
+.prompt-card { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); display: flex; flex-direction: column; }
+.prompt-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.prompt-head h3 { margin: 0; font-size: 14.5px; font-family: var(--mono); }
+.prompt-body { margin: 0; padding: 14px 16px; font-size: 12.5px; line-height: 1.62; white-space: pre-wrap; word-break: break-word; color: var(--muted); max-height: 300px; overflow: auto; }
+.copy-prompt { font-size: 12px; height: 28px; padding: 0 10px; border-radius: 6px; border: 1px solid var(--line-strong); background: var(--bg); color: var(--ink); cursor: pointer; font-family: var(--sans); }
+.copy-prompt:hover { border-color: var(--accent); color: var(--accent); }
+.copy-prompt.copied { color: var(--accent); border-color: var(--accent); }
+
+.prompt-foot { margin-top: 16px; font-size: 13.5px; color: var(--muted); max-width: 760px; }
+.prompt-foot p { margin: 0 0 8px; }
+.prompt-notes { margin: 6px 0 0; padding-left: 18px; }
+.prompt-notes li { margin-bottom: 6px; }
+.prompt-foot code, .section-head code { font-size: 12.5px; color: var(--ink); }

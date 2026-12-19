@@ -1,11 +1,11 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { buildSeo } from '../src/build.js';
-import { ogImagePng } from '../src/og/index.js';
-import { auditSite } from '../src/audit/index.js';
-import { formatAudit } from '../src/audit/report.js';
+import { buildSeo } from '../../../src/build.js';
+import { ogImagePng } from '../../../src/og/index.js';
+import { auditSite } from '../../../src/audit/index.js';
+import { formatAudit } from '../../../src/audit/report.js';
 
-const SITE_DIR = '/home/sandbox/demo/site';
+const SITE_DIR = join(process.cwd(), 'examples/showcase/site');
 const ORIGIN = 'https://seoforge.saiff.cyou';
 const liveUrl = process.argv[2];
 
@@ -79,7 +79,193 @@ const rulesHtml = [
   '</div>',
 ].join('\n');
 
+
+/** The published version, so the page never advertises an old one. */
+async function latestVersion(): Promise<string> {
+  let fallback = '0.0.0';
+  try {
+    fallback = JSON.parse(readFileSync(join(process.cwd(), 'package.json'), 'utf8')).version as string;
+  } catch {
+    fallback = '0.0.0';
+  }
+  try {
+    const response = await fetch('https://registry.npmjs.org/seoforge/latest', { headers: { accept: 'application/json' } });
+    if (!response.ok) return fallback;
+    const data = (await response.json()) as { version?: string };
+    return data.version ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+interface PromptSection {
+  title: string;
+  intro: string;
+  footnote: string;
+  prompts: Array<{ tool: string; text: string }>;
+}
+
+/**
+ * Reads the AI prompts straight out of the README, so the page and the README
+ * always carry the same words. The README wraps them in ai-prompts markers;
+ * each "### Tool" heading inside owns one fenced code block, the prompt.
+ */
+function readPrompts(): PromptSection | undefined {
+  // docs/ai-prompts.md is the source of truth; a test keeps the README section
+  // identical to it, so either file gives the same words.
+  let readme: string | undefined;
+  for (const candidate of ['docs/ai-prompts.md', 'README.md']) {
+    try {
+      readme = readFileSync(join(process.cwd(), candidate), 'utf8');
+      break;
+    } catch {
+      readme = undefined;
+    }
+  }
+  if (!readme) return undefined;
+
+  const lines = readme.split('\n');
+  const start = lines.findIndex((line) => line.includes('<!-- ai-prompts:start -->'));
+  const end = lines.findIndex((line) => line.includes('<!-- ai-prompts:end -->'));
+  if (start < 0 || end < start) return undefined;
+
+  // The heading that owns the block, and the prose between it and the marker.
+  let headingIndex = -1;
+  for (let i = start - 1; i >= 0; i -= 1) {
+    if (/^#{1,3}\s/.test(lines[i]!)) {
+      headingIndex = i;
+      break;
+    }
+  }
+  const title = headingIndex >= 0 ? lines[headingIndex]!.replace(/^#+\s*/, '').trim() : 'Prompts for your AI tool';
+  const intro = (headingIndex >= 0 ? lines.slice(headingIndex + 1, start) : []).join('\n').trim();
+
+  // Anything between the end marker and the next heading belongs to the section.
+  const footnoteLines: string[] = [];
+  for (let i = end + 1; i < lines.length; i += 1) {
+    if (/^#{1,6}\s/.test(lines[i]!)) break;
+    footnoteLines.push(lines[i]!);
+  }
+
+  const blocks: Array<{ tool: string; lines: string[] }> = [];
+  let current: { tool: string; lines: string[] } | undefined;
+  for (const line of lines.slice(start + 1, end)) {
+    const sub = line.match(/^###\s+(.+)$/);
+    if (sub) {
+      if (current) blocks.push(current);
+      current = { tool: sub[1]!.trim(), lines: [] };
+      continue;
+    }
+    if (current) current.lines.push(line);
+  }
+  if (current) blocks.push(current);
+
+  const prompts = blocks
+    .map((block) => {
+      const text = block.lines.join('\n').trim();
+      const fence = text.match(/```[a-zA-Z]*\n([\s\S]*?)```/);
+      return { tool: block.tool, text: (fence ? fence[1]! : text).trim() };
+    })
+    .filter((prompt) => prompt.text.length > 0);
+
+  if (prompts.length === 0) return undefined;
+
+  let footnote = footnoteLines.join('\n').trim();
+  if (!footnote) {
+    try {
+      const readmeLines = readFileSync(join(process.cwd(), 'README.md'), 'utf8').split('\n');
+      const readmeEnd = readmeLines.findIndex((line) => line.includes('<!-- ai-prompts:end -->'));
+      if (readmeEnd >= 0) {
+        const collected: string[] = [];
+        for (let i = readmeEnd + 1; i < readmeLines.length; i += 1) {
+          if (/^#{1,6}\s/.test(readmeLines[i]!)) break;
+          collected.push(readmeLines[i]!);
+        }
+        footnote = collected.join('\n').trim();
+      }
+    } catch {
+      footnote = '';
+    }
+  }
+
+  return { title, intro, footnote, prompts };
+}
+
+function escapeHtmlText(value: string): string {
+  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+/** Renders README prose: paragraphs, and "- " lines as a list. */
+function renderProse(text: string): string {
+  const inline = (value: string) =>
+    escapeHtmlText(value).replace(/`([^`]+)`/g, '<code>$1</code>');
+  const out: string[] = [];
+  let paragraph: string[] = [];
+  let list: string[] = [];
+
+  const flushParagraph = () => {
+    if (paragraph.length > 0) {
+      out.push(`<p>${inline(paragraph.join(' '))}</p>`);
+      paragraph = [];
+    }
+  };
+  const flushList = () => {
+    if (list.length > 0) {
+      out.push(`<ul class="prompt-notes">${list.map((item) => `<li>${inline(item)}</li>`).join('')}</ul>`);
+      list = [];
+    }
+  };
+
+  for (const raw of text.split('\n')) {
+    const line = raw.trim();
+    if (line === '') {
+      flushParagraph();
+      flushList();
+      continue;
+    }
+    const bullet = line.match(/^[-*]\s+(.*)$/);
+    if (bullet) {
+      flushParagraph();
+      list.push(bullet[1]!);
+      continue;
+    }
+    flushList();
+    paragraph.push(line);
+  }
+  flushParagraph();
+  flushList();
+  return out.join('\n    ');
+}
+
+function renderPrompts(section: PromptSection): string {
+  const intro = section.intro ? renderProse(section.intro) : '';
+  const cards = section.prompts
+    .map((prompt, index) => {
+      const id = `prompt-${index}`;
+      return `    <article class="prompt-card">
+      <div class="prompt-head"><h3>${escapeHtmlText(prompt.tool)}</h3><button type="button" class="copy-prompt" data-copy-target="#${id}">Copy</button></div>
+      <pre class="prompt-body" id="${id}">${escapeHtmlText(prompt.text)}</pre>
+    </article>`;
+    })
+    .join('\n');
+  const footnote = section.footnote ? `<div class="prompt-foot">${renderProse(section.footnote)}</div>` : '';
+  return `<section class="wrap" id="prompts">
+  <div class="section-head">
+    <h2>${escapeHtmlText(section.title)}</h2>
+    ${intro}
+  </div>
+  <div class="prompt-grid">
+${cards}
+  </div>
+  ${footnote}
+</section>`;
+}
+
 let html = readFileSync(join(SITE_DIR, 'index.template.html'), 'utf8');
+html = html.replace(/<!--VERSION-->/g, await latestVersion());
+const promptSection = readPrompts();
+html = html.replace('<!--PROMPTS-->', promptSection ? renderPrompts(promptSection) : '');
+console.log('prompts:', promptSection ? promptSection.prompts.map((prompt) => prompt.tool).join(', ') : 'none in README yet');
 html = html.replace('<!--RULES-->', rulesHtml);
 
 // A real run of the CLI against the deployed site, if we have one.

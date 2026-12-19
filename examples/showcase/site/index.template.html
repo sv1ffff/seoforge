@@ -17,7 +17,7 @@
 <meta name="twitter:description" content="Sitemap, robots.txt, llms.txt, JSON-LD and Open Graph cards from one typed config, plus a live-site audit.">
 <meta name="twitter:image" content="https://seoforge.saiff.cyou/og.png">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/styles.css?v=2">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -27,7 +27,7 @@
       "name": "seoforge",
       "applicationCategory": "DeveloperApplication",
       "operatingSystem": "Node 18.17+, edge runtimes, browsers",
-      "softwareVersion": "0.4.0",
+      "softwareVersion": "<!--VERSION-->",
       "description": "Sitemaps, robots.txt, llms.txt, JSON-LD, feeds and Open Graph cards from one typed config, plus a CLI that audits a live site.",
       "url": "https://seoforge.saiff.cyou/",
       "codeRepository": "https://github.com/sv1ffff/seoforge",
@@ -94,7 +94,7 @@
 <main>
 
 <section class="hero wrap">
-  <p class="eyebrow">v0.4.0 · MIT · zero runtime dependencies</p>
+  <p class="eyebrow">v<!--VERSION--> · MIT · zero runtime dependencies</p>
   <h1>Everything a crawler reads,<br>from one config.</h1>
   <p class="lede">
     seoforge writes your sitemap, robots.txt, llms.txt, JSON-LD, feeds and Open Graph cards
@@ -181,6 +181,24 @@
       </ul>
     </div>
     <div class="card">
+      <h3>Your own data</h3>
+      <ul>
+        <li><code>createSearchConsoleClient()</code>: your Search Console property, with <code>query()</code>, <code>inspect()</code> and <code>listSitemaps()</code></li>
+        <li><code>findOpportunities()</code>: the queries sitting just off page one, and the ones that rank but nobody clicks</li>
+        <li><code>npx seoforge gsc --property https://your-site.com/</code> prints the same thing in a terminal</li>
+        <li><code>buildProductFeed()</code>: the Google Merchant XML feed, with prices, availability, GTIN and shipping</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Moving in, and extending</h3>
+      <ul>
+        <li><code>npx seoforge migrate</code> reads a next-sitemap or next-seo config and writes <code>seo.config.mjs</code>, then says what needs a decision</li>
+        <li><code>npx seoforge explain CANONICAL_MISSING</code>: what a rule means, why it costs you, how to fix it</li>
+        <li><code>definePlugin()</code>: your own rules, scored like the built-in ones</li>
+        <li>The Vite plugin keeps a live report at <code>/__seoforge</code> while you work</li>
+      </ul>
+    </div>
+    <div class="card">
       <h3>After the deploy</h3>
       <ul>
         <li><code>submitIndexNow()</code>: tell Bing, Yandex, Seznam and Naver which URLs changed</li>
@@ -243,6 +261,8 @@ npx seoforge audit https://your-site.com --baseline .seo/baseline.json --fail-on
 </main>
 
 
+<!--PROMPTS-->
+
 <section class="wrap" id="faq">
   <div class="section-head">
     <h2>Questions</h2>
@@ -289,7 +309,7 @@ npx seoforge audit https://your-site.com --baseline .seo/baseline.json --fail-on
   <p class="wrap fine" id="self-score"><!--SELFSCORE--></p>
 </footer>
 
-<script src="/assets/audit.js"></script>
-<script src="/app.js"></script>
+<script src="/assets/audit.js?v=2"></script>
+<script src="/app.js?v=2"></script>
 </body>
 </html>
