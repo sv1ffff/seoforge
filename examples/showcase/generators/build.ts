@@ -1,7 +1,6 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { buildSeo } from '../../../src/build.js';
-import { ogImagePng } from '../../../src/og/index.js';
 import { auditSite } from '../../../src/audit/index.js';
 import { formatAudit } from '../../../src/audit/report.js';
 
@@ -46,16 +45,9 @@ for (const [path, content] of Object.entries(artifacts.files)) {
   write(path.replace(/^\//, ''), content);
 }
 
-// The OG card is drawn by the package itself.
-const png = await ogImagePng({
-  title: 'Everything a crawler reads, from one config',
-  description: 'Sitemap, robots.txt, llms.txt, JSON-LD and Open Graph cards from one typed config, plus a live-site audit.',
-  site: 'seoforge',
-  domain: 'seoforge.saiff.cyou',
-  theme: 'dark',
-  accent: '#4ecb8b',
-});
-write('og.png', png as Uint8Array);
+// The OG card is a designed asset in the site's own type and palette: brand/og-card.html,
+// rendered at 1200x630 to brand/og-card.png. The build copies it into the site.
+write('og.png', readFileSync(join(SHOWCASE_DIR, 'brand/og-card.png')));
 
 // Every rule the audit can report, read straight from the source.
 const rulesSource = readFileSync(join(process.cwd(), 'src/audit/rules.ts'), 'utf8');
@@ -76,7 +68,7 @@ const codes = [...seen.entries()].sort((a, b) => a[1].category.localeCompare(b[1
 console.log('rules found:', codes.length);
 
 const rulesHtml = [
-  `<p class="hint">${codes.length} checks. The audit reports only what it finds on the pages it crawled.</p>`,
+  `<p class="note rules-intro">${codes.length} checks. The audit reports only what it finds on the pages it crawled.</p>`,
   '<div class="rules">',
   ...codes.map(([code, meta]) => `<div class="rule ${meta.severity}"><span>${code}</span><span>${meta.category}</span></div>`),
   '</div>',
@@ -242,26 +234,20 @@ function renderProse(text: string): string {
 
 function renderPrompts(section: PromptSection): string {
   const intro = section.intro ? renderProse(section.intro) : '';
-  const cards = section.prompts
+  const prompts = section.prompts
     .map((prompt, index) => {
       const id = `prompt-${index}`;
-      return `    <article class="prompt-card">
-      <div class="prompt-head"><h3>${escapeHtmlText(prompt.tool)}</h3><button type="button" class="copy-prompt" data-copy-target="#${id}">Copy</button></div>
-      <pre class="prompt-body" id="${id}">${escapeHtmlText(prompt.text)}</pre>
-    </article>`;
+      return `  <div class="prompt">
+    <div class="prompt-head"><h3>${escapeHtmlText(prompt.tool)}</h3><button type="button" class="copy-prompt" data-copy-target="#${id}">Copy</button></div>
+    <pre><code id="${id}">${escapeHtmlText(prompt.text)}</code></pre>
+  </div>`;
     })
     .join('\n');
-  const footnote = section.footnote ? `<div class="prompt-foot">${renderProse(section.footnote)}</div>` : '';
-  return `<section class="wrap" id="prompts">
-  <div class="section-head">
-    <h2>${escapeHtmlText(section.title)}</h2>
-    ${intro}
-  </div>
-  <div class="prompt-grid">
-${cards}
-  </div>
-  ${footnote}
-</section>`;
+  const footnote = section.footnote ? `  <div class="prompt-foot">${renderProse(section.footnote)}</div>` : '';
+  return `  <h2 id="prompts">${escapeHtmlText(section.title)}</h2>
+${intro}
+${prompts}
+${footnote}`;
 }
 
 let html = readFileSync(join(SITE_DIR, 'index.template.html'), 'utf8');

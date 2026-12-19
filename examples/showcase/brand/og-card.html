@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>seoforge — Open Graph card</title>
+<!-- Rendered to brand/og-card.png at 1200x630; build.ts copies it into site/og.png. -->
+<style>
+  :root {
+    --ink: #1c1c1c;
+    --muted: #6b6b6b;
+    --line: #e4e4e2;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    width: 1200px;
+    height: 630px;
+    overflow: hidden;
+    background: #ffffff;
+    color: var(--ink);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  .card {
+    width: 1200px;
+    height: 630px;
+    padding: 64px 72px 60px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .name { display: flex; align-items: center; gap: 10px; font-size: 21px; letter-spacing: -0.01em; }
+  .name svg { display: block; width: 24px; height: 24px; }
+  .lede { margin: 0; max-width: 900px; font-size: 38px; line-height: 1.32; letter-spacing: -0.015em; }
+  .foot { display: flex; align-items: baseline; justify-content: space-between; padding-top: 20px; border-top: 1px solid var(--line); }
+  .foot .url { font-family: var(--mono); font-size: 17px; color: var(--muted); }
+  .foot .what { font-size: 17px; color: var(--muted); }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="name">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+        <rect x="6" y="1" width="4" height="3"/>
+        <rect x="7" y="4" width="2" height="3"/>
+        <rect x="2" y="7" width="12" height="2"/>
+        <rect x="2" y="9" width="2" height="2"/>
+        <rect x="7" y="9" width="2" height="2"/>
+        <rect x="12" y="9" width="2" height="2"/>
+        <rect x="1" y="11" width="4" height="4"/>
+        <rect x="6" y="11" width="4" height="4"/>
+        <rect x="11" y="11" width="4" height="4"/>
+      </svg>
+      seoforge
+    </div>
+    <p class="lede">Sitemaps, robots.txt, llms.txt, JSON-LD and Open Graph cards from one typed config, plus a CLI that audits a live site.</p>
+    <div class="foot">
+      <span class="url">seoforge.saiff.cyou</span>
+      <span class="what">npm install seoforge</span>
+    </div>
+  </div>
+</body>
+</html>
