@@ -53,13 +53,17 @@ export function evaluatePage(page: PageAudit): AuditIssue[] {
   }
 
   if (page.noindex) {
+    // A page that is deliberately noindex is not competing for a place in
+    // results: its title, its length, its canonical and its structured data
+    // cannot cost it rankings it is not asking for. Report the choice, stop.
     add(
       'NOINDEX',
       'indexability',
-      'warning',
-      'The page carries a noindex robots directive.',
-      'Remove noindex if the page should rank. Keep it for thank-you pages and internal search results.',
+      'info',
+      'The page carries a noindex robots directive, so it is left out of search results.',
+      'Nothing to fix if that is intended. Remove noindex if the page should rank.',
     );
+    return issues;
   }
 
   if (!page.canonical) {
@@ -454,6 +458,9 @@ export interface SiteContext {
 export function evaluateSite(pages: PageAudit[], context: SiteContext): AuditIssue[] {
   const issues: AuditIssue[] = [];
   const okPages = pages.filter((page) => page.status < 400);
+  // A noindex page is not supposed to be in the sitemap, and it does not
+  // compete for rankings, so it cannot share a title with a page that does.
+  const indexable = okPages.filter((page) => !page.noindex);
 
   if (!context.https) {
     issues.push(
@@ -543,7 +550,7 @@ export function evaluateSite(pages: PageAudit[], context: SiteContext): AuditIss
 
   if (context.sitemapUrls.length > 0) {
     const listed = new Set(context.sitemapUrls.map(normalise));
-    const missing = okPages.filter((page) => !listed.has(normalise(page.finalUrl))).map((page) => page.finalUrl);
+    const missing = indexable.filter((page) => !listed.has(normalise(page.finalUrl))).map((page) => page.finalUrl);
     if (missing.length > 0) {
       issues.push(
         makeIssue(
@@ -584,7 +591,7 @@ export function evaluateSite(pages: PageAudit[], context: SiteContext): AuditIss
     );
   }
 
-  const titleGroups = groupBy(okPages, (page) => page.title);
+  const titleGroups = groupBy(indexable, (page) => page.title);
   const duplicateTitles = [...titleGroups.entries()].filter(([title, group]) => title && group.length > 1);
   if (duplicateTitles.length > 0) {
     issues.push(
@@ -599,7 +606,7 @@ export function evaluateSite(pages: PageAudit[], context: SiteContext): AuditIss
     );
   }
 
-  const descriptionGroups = groupBy(okPages, (page) => page.description);
+  const descriptionGroups = groupBy(indexable, (page) => page.description);
   const duplicateDescriptions = [...descriptionGroups.entries()].filter(
     ([description, group]) => description && group.length > 1,
   );

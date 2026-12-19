@@ -420,3 +420,109 @@ describe('a site whose root redirects to a language path', () => {
     expect(missing?.pages).toEqual([`${origin}/ar/new`]);
   });
 });
+
+describe('a site with a deliberately noindex page', () => {
+  let server: Server;
+  let origin = '';
+
+  const fullPage = (title: string, path: string, description: string) => `<!doctype html>
+<html lang="en">
+<head>
+  <title>${title}</title>
+  <meta name="description" content="${description}" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta property="og:title" content="${title}" />
+  <meta property="og:image" content="${origin}/og.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="canonical" href="${origin}${path}" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","@id":"${origin}${path}#article"}</script>
+</head>
+<body>
+  <main>
+    <h1>${title}</h1>
+    <p>${'Orders are packed in Cairo and shipped the same working day. '.repeat(20)}</p>
+    <a href="/about">About</a>
+  </main>
+</body>
+</html>`;
+
+  const ordersPage = `<!doctype html>
+<html lang="en">
+<head>
+  <title>Your orders</title>
+  <meta name="robots" content="noindex, follow" />
+</head>
+<body>
+  <main><h1>Your orders</h1><p>One order, shipped on Tuesday.</p></main>
+</body>
+</html>`;
+
+  beforeAll(async () => {
+    server = createServer((request, response) => {
+      const url = request.url ?? '/';
+      if (url === '/robots.txt') {
+        response.writeHead(200, { 'content-type': 'text/plain' });
+        response.end(`User-agent: *\nAllow: /\nSitemap: ${origin}/sitemap.xml\n`);
+        return;
+      }
+      if (url === '/sitemap.xml') {
+        response.writeHead(200, { 'content-type': 'application/xml' });
+        response.end(`<?xml version="1.0"?><urlset><url><loc>${origin}/</loc></url><url><loc>${origin}/about</loc></url></urlset>`);
+        return;
+      }
+      if (url === '/') {
+        response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+        response.end(fullPage('Harbor Lane Coffee', '/', 'Single origin coffee roasted in Cairo and shipped the same week.'));
+        return;
+      }
+      if (url === '/about') {
+        response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+        response.end(fullPage('About Harbor Lane', '/about', 'Who roasts the coffee, where the beans come from and how we ship.'));
+        return;
+      }
+      if (url === '/orders') {
+        response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+        response.end(ordersPage);
+        return;
+      }
+      response.writeHead(404, { 'content-type': 'text/html' });
+      response.end('<title>Not found</title>');
+    });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  });
+
+  afterAll(async () => {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  });
+
+  it('does not count it as missing from the sitemap', async () => {
+    const report = await auditSite(`${origin}/`, { maxPages: 10, extraUrls: [`${origin}/orders`] });
+    expect(report.issues.map((issue) => issue.code)).not.toContain('SITEMAP_MISSING_URLS');
+  });
+
+  it('does not penalise it for thin content or anything else about ranking', async () => {
+    const report = await auditSite(`${origin}/`, { maxPages: 10, extraUrls: [`${origin}/orders`] });
+    const orders = report.pages.find((page) => page.finalUrl.endsWith('/orders'));
+    expect(orders?.noindex).toBe(true);
+    expect(orders?.issues.map((issue) => issue.code)).toEqual(['NOINDEX']);
+  });
+
+  it('still says the page is noindex, as information', async () => {
+    const report = await auditSite(`${origin}/`, { maxPages: 10, extraUrls: [`${origin}/orders`] });
+    const noindex = report.issues.find((issue) => issue.code === 'NOINDEX');
+    expect(noindex?.severity).toBe('info');
+    expect(noindex?.pages).toEqual([`${origin}/orders`]);
+  });
+
+  it('leaves the indexability category whole', async () => {
+    const report = await auditSite(`${origin}/`, { maxPages: 10, extraUrls: [`${origin}/orders`] });
+    expect(report.score.categories.indexability).toBe(25);
+    expect(report.score.deductions.indexability).toBe(0);
+  });
+
+  it('does not let it share a title with an indexed page', async () => {
+    const report = await auditSite(`${origin}/`, { maxPages: 10 });
+    expect(report.issues.map((issue) => issue.code)).not.toContain('DUPLICATE_TITLE');
+  });
+});

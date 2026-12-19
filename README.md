@@ -807,6 +807,8 @@ Options: `maxPages` (25), `concurrency` (4), `maxDepth` (3), `timeoutMs` (15000)
 
 The report has `site`, `stats`, `pages`, `siteIssues`, `issues` (both levels merged by code), `score`, and the `robots`, `sitemap` and `llms` findings. `auditToMarkdown(report)` renders the same thing as Markdown for a pull request or a ticket.
 
+A page that is deliberately noindex is reported once, as information, and left out of the sitemap, duplicate-title, duplicate-description and content checks: it is not competing for a ranking, so its length and its absence from the sitemap are not findings.
+
 ### What it checks
 
 | Area | Points | What it looks at |

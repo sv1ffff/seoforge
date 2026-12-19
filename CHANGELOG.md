@@ -1,5 +1,10 @@
 # seoforge
 
+## 0.5.3
+
+- **A deliberate noindex page is not a problem page.** A page marked noindex was reported three times over: as missing from the sitemap (which is exactly what a noindex page should be), as thin content, and as an indexability problem that pulled the category score down. The audit now reports it once, as information, and leaves it out of the sitemap, duplicate-title, duplicate-description and content checks. A crawl error on such a page is still reported.
+- **Tests.** 849 tests, 100% statement, branch, function and line coverage across `src`. A crawl test serves a site with a short noindex orders page that is absent from the sitemap and holds the sitemap finding, the thin-content finding and the indexability deduction to zero, while the page still appears as `NOINDEX` with severity info.
+
 ## 0.5.2
 
 - **A profile page is not an undescribed page.** `JSONLD_NO_ARTICLE_TYPE` only accepted eight types, so a portfolio or profile page that correctly carried `ProfilePage` and `Person`, a category page with `CollectionPage` and `ItemList`, or a page with a plain `WebPage` node was still told to add an Article. The rule now reads the graph as a whole: it accepts `WebPage` and its family (`AboutPage`, `ContactPage`, `CollectionPage`, `ProfilePage`, `ItemPage`, `SearchResultsPage`, `CheckoutPage`), the content types (`Article` and its subtypes, `Product`, `FAQPage`, `HowTo`, `Event`, `Recipe`, `Course`, `Book`, `VideoObject`, `SoftwareApplication` and the app subtypes, `ItemList`, `Person`, `Review`, `Report`), any type whose name ends in `Page`, and any node whose `url`, `@id` or `mainEntityOfPage` is the page itself. A graph that only describes the site, such as Organization and BreadcrumbList on a blog post, is still flagged.

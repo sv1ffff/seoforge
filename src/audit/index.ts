@@ -382,7 +382,12 @@ export async function auditSite(input: string, options: AuditOptions = {}): Prom
   siteIssues.push(...evaluateSite(pages, context));
 
   const issues = mergeIssues(siteIssues, pages);
-  const score = scoreAudit(issues, pages.length);
+  // A deliberate noindex is a decision, not a defect: it is worth seeing in the
+  // report, but it should not cost points on a page that is not asking to rank.
+  const score = scoreAudit(
+    issues.filter((issue) => issue.code !== 'NOINDEX'),
+    pages.length,
+  );
 
   const report: AuditReport = {
     site: {

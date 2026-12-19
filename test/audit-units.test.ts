@@ -401,6 +401,32 @@ describe('evaluatePage', () => {
     expect(found).toContain('JSONLD_DUPLICATE_ID');
   });
 
+  it('reports a noindex page once, as information, and nothing else', () => {
+    const page = makePage({
+      noindex: true,
+      wordCount: 12,
+      title: undefined,
+      description: undefined,
+      canonical: undefined,
+      ogTitle: undefined,
+      ogImage: undefined,
+      twitterCard: undefined,
+      h1: [],
+      hasMain: false,
+      jsonLdTypes: [],
+      jsonLdBlocks: [],
+      images: { total: 3, missingAlt: 3 },
+    });
+    const found = evaluatePage(page);
+    expect(found.map((issue) => issue.code)).toEqual(['NOINDEX']);
+    expect(found[0]?.severity).toBe('info');
+  });
+
+  it('still reports a crawl error on a noindex page', () => {
+    const found = evaluatePage(makePage({ noindex: true, status: 500, redirects: 3 }));
+    expect(found.map((issue) => issue.code)).toEqual(['HTTP_ERROR', 'REDIRECT_CHAIN', 'NOINDEX']);
+  });
+
   it('notes a long page whose JSON-LD says nothing about the content', () => {
     const siteOnly = makePage({ jsonLdTypes: ['Organization'], wordCount: 900, jsonLdBlocks: [{ '@type': 'Organization' }] });
     expect(codes(siteOnly)).toContain('JSONLD_NO_ARTICLE_TYPE');
