@@ -5,7 +5,10 @@ import { ogImagePng } from '../../../src/og/index.js';
 import { auditSite } from '../../../src/audit/index.js';
 import { formatAudit } from '../../../src/audit/report.js';
 
-const SITE_DIR = join(process.cwd(), 'examples/showcase/site');
+// Everything resolves from the repository root, which is where the README runs the build.
+const SHOWCASE_DIR = join(process.cwd(), 'examples/showcase');
+const SITE_DIR = join(SHOWCASE_DIR, 'site');
+const CAPTURED_FILE = join(SHOWCASE_DIR, 'captured.json');
 const ORIGIN = 'https://seoforge.saiff.cyou';
 const liveUrl = process.argv[2];
 
@@ -55,8 +58,8 @@ const png = await ogImagePng({
 write('og.png', png as Uint8Array);
 
 // Every rule the audit can report, read straight from the source.
-const rulesSource = readFileSync('/home/sandbox/seoforge/src/audit/rules.ts', 'utf8');
-const indexSource = readFileSync('/home/sandbox/seoforge/src/audit/index.ts', 'utf8');
+const rulesSource = readFileSync(join(process.cwd(), 'src/audit/rules.ts'), 'utf8');
+const indexSource = readFileSync(join(process.cwd(), 'src/audit/index.ts'), 'utf8');
 const seen = new Map<string, { category: string; severity: string }>();
 const patterns = [
   /add\(\s*'([A-Z0-9_]+)',\s*'([a-z-]+)',\s*'(error|warning|info)'/g,
@@ -286,7 +289,7 @@ if (liveUrl) {
 } else {
   let captured: { url: string; score: number; grade: string; pages: number; terminal: string } | undefined;
   try {
-    captured = JSON.parse(readFileSync('/home/sandbox/demo/captured.json', 'utf8'));
+    captured = JSON.parse(readFileSync(CAPTURED_FILE, 'utf8'));
   } catch {
     captured = undefined;
   }
