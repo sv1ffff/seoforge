@@ -159,6 +159,15 @@ export {
 } from './suggest.js';
 export { faqFromHtml, faqNode, type FaqEntry } from './faq.js';
 export {
+  buildProductFeed,
+  currencyFromLocale,
+  formatPrice,
+  type Availability,
+  type ProductFeedItem,
+  type ProductFeedOptions,
+  type ProductShipping,
+} from './product-feed.js';
+export {
   INDEXNOW_ENDPOINT,
   indexNowKeyFile,
   isValidIndexNowKey,
