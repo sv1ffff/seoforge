@@ -48,6 +48,15 @@
     }
   }
 
+
+  // The publish date, written the way the rest of the page writes dates.
+  function firstPublished() {
+    if (!published) return 'the first publish';
+    var parts = published.split('-');
+    var date = new Date(Date.UTC(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2])));
+    return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  }
+
   function paint(stats) {
     if (!stats) return;
     var nodes = document.querySelectorAll('[data-npm]');
@@ -57,6 +66,20 @@
       nodes[i].textContent = value.toLocaleString('en-US');
       var box = nodes[i].closest('[data-npm-box]');
       if (box) box.removeAttribute('data-empty');
+    }
+
+    // A package younger than a month has the same count for "all time" and
+    // "last 30 days". Both are right, but two identical numbers side by side
+    // read as a bug, so say why they match.
+    var note = document.querySelector('[data-npm-same]');
+    if (note) {
+      if (stats.month === stats.total) {
+        note.textContent = 'All time and the last 30 days are the same figure: the first publish was ' +
+          firstPublished() + ', so the two windows cover the same days.';
+        note.hidden = false;
+      } else {
+        note.hidden = true;
+      }
     }
   }
 
@@ -86,6 +109,9 @@
         return value;
       });
   }
+
+  var labels = document.querySelectorAll('[data-published-label]');
+  for (var l = 0; l < labels.length; l += 1) labels[l].textContent = firstPublished();
 
   var cache = read(sessionStorage, CACHE);
   if (cache && cache.stats && Date.now() - cache.at < TTL) {
