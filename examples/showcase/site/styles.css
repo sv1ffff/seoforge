@@ -451,3 +451,39 @@ ol.steps li span {
 
 /* prompts are prose in a code block: wrap them instead of clipping */
 .prompt pre code { white-space: pre-wrap; word-break: break-word; }
+
+/* ---------- statistics page ---------- */
+h1.page-title { font-family: var(--disp); font-weight: 400; font-size: 40px; line-height: .98; text-transform: uppercase; letter-spacing: .01em; }
+.verify { display: flex; gap: 18px; align-items: flex-start; margin-top: 16px; flex-wrap: wrap; }
+.verify p { flex: 1 1 420px; font-size: 11.5px; color: var(--dim); line-height: 1.65; }
+.verify p code { font-size: 10.5px; color: var(--muted); }
+.verify .btn { flex: none; gap: 7px; }
+.verify .btn svg { width: 10px; height: 10px; opacity: .75; }
+.chart-card { margin-top: 16px; }
+.chart-head, .chart-foot {
+  display: flex; justify-content: space-between; gap: 12px;
+  font-family: var(--mono); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--dim);
+}
+.chart { display: flex; align-items: flex-end; gap: 3px; height: 200px; margin: 16px 0 10px; }
+.chart .bar { flex: 1; height: 100%; display: flex; align-items: flex-end; min-width: 2px; }
+.chart .bar i { display: block; width: 100%; background: var(--lime); border-radius: 2px 2px 0 0; opacity: .82; }
+.chart .bar:hover i { opacity: 1; }
+.chart-note { font-size: 11.5px; color: var(--dim); margin-top: 12px; }
+table.days { width: 100%; border-collapse: collapse; margin-top: 18px; }
+table.days th {
+  text-align: left; font-family: var(--mono); font-size: 9.5px; letter-spacing: .12em;
+  text-transform: uppercase; color: var(--dim); font-weight: 400; padding: 8px 0; border-bottom: 1px solid var(--line);
+}
+table.days td {
+  font-family: var(--mono); font-size: 11px; color: var(--muted);
+  padding: 7px 0; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums;
+}
+table.days td:last-child, table.days th:last-child { text-align: right; }
+@media (max-width: 900px) { h1.page-title { font-size: 32px; } }
+@media (max-width: 640px) {
+  h1.page-title { font-size: 27px; }
+  .chart { height: 140px; }
+  .chart-head, .chart-foot { font-size: 9px; letter-spacing: .05em; }
+  .chart-foot #chart-peak { display: none; }
+  .verify .btn { width: 100%; justify-content: center; }
+}

@@ -36,6 +36,13 @@ const artifacts = buildSeo({
       lastmod: new Date().toISOString().slice(0, 10),
       priority: 1,
     },
+    {
+      url: '/statistics',
+      title: 'seoforge statistics: downloads, releases and what the audit found',
+      description: 'The download figures npm has counted for seoforge, the release dates, and the audit score for this site, with the raw npm endpoint behind each number.',
+      lastmod: new Date().toISOString().slice(0, 10),
+      priority: 0.6,
+    },
   ],
   robots: { ai: 'allow-all' },
   validate: false,

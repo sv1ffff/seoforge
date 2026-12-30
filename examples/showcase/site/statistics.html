@@ -50,7 +50,7 @@
 
   <section id="statistics">
     <div class="sec-head">
-      <div class="t"><div class="sec-num">Statistics</div><h2>The numbers<br>behind the package.</h2></div>
+      <div class="t"><div class="sec-num">Statistics</div><h1 class="page-title">The numbers<br>behind the package.</h1></div>
       <p>What npm has counted, when each version shipped, and the audit result for this site. Nothing here is estimated.</p>
     </div>
 
@@ -61,6 +61,24 @@
       <div class="num"><b data-npm="week">—</b><span>last 7 days</span></div>
     </div>
     <p class="downloads-note">npm counts every tarball fetch it serves, which includes CI runs, mirrors and the bots that index new packages, so this is traffic rather than a count of people. npm tallies it once a day; this page asks npm for the latest figure each time it loads.</p>
+
+    <div class="verify">
+      <a class="btn ghost" href="https://api.npmjs.org/downloads/point/last-month/seoforge" target="_blank" rel="noopener noreferrer">Open the raw npm answer<svg viewBox="0 0 10 10" fill="none" aria-hidden="true"><path d="M2 8 8 2M8 2H3.6M8 2v4.4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></a>
+      <p>That link is the exact endpoint behind the 30 day figure, on npm's own server with nothing in between: <code>api.npmjs.org/downloads/point/last-month/seoforge</code>. Swap <code>last-month</code> for <code>last-week</code> and you have the other one. If npm's answer and this page ever disagree, npm is right and this page is stale.</p>
+    </div>
+
+    <div class="card chart-card">
+      <div class="chart-head"><span>downloads / day</span><span id="chart-range">—</span></div>
+      <div class="chart" id="chart" aria-hidden="true"></div>
+      <div class="chart-foot"><span id="chart-first">—</span><span id="chart-peak">—</span><span id="chart-last">—</span></div>
+      <p class="chart-note" id="chart-note">Loading npm's daily counts…</p>
+      <table class="days" id="days">
+        <caption class="sr-only">Downloads per day</caption>
+        <thead><tr><th scope="col">Day</th><th scope="col">Downloads</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
 
     <div class="strip">
       <div><b>0.6.2</b><span>latest version</span></div>

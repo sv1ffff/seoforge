@@ -11,3 +11,9 @@
 Last updated: 2026-12-30
 
 One typed config writes your sitemap, robots.txt, llms.txt, JSON-LD, feeds and Open Graph cards. One command audits the live site and tells you what is wrong.
+
+### [seoforge statistics: downloads, releases and what the audit found](https://seoforge.saiff.cyou/statistics)
+
+Last updated: 2026-12-30
+
+The download figures npm has counted for seoforge, the release dates, and the audit score for this site, with the raw npm endpoint behind each number.
