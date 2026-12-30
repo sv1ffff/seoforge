@@ -565,6 +565,25 @@ export function evaluateSite(pages: PageAudit[], context: SiteContext): AuditIss
     }
   }
 
+  if (context.sitemapUrls.length > 0) {
+    const listed = new Set(context.sitemapUrls.map(normalise));
+    // A sitemap that lists a page the page itself asks crawlers to drop is a
+    // contradiction: the crawl is spent either way, and the two signals cancel.
+    const contradictory = okPages.filter((page) => page.noindex && listed.has(normalise(page.finalUrl)));
+    if (contradictory.length > 0) {
+      issues.push(
+        makeIssue(
+          'SITEMAP_NOINDEX',
+          'indexability',
+          'warning',
+          `${contradictory.length} page(s) in the sitemap are marked noindex.`,
+          'Pick one: remove the noindex so the page can be indexed, or take the URL out of the sitemap. Listing a page and telling crawlers to drop it wastes the crawl and the two signals cancel out.',
+          contradictory.map((page) => page.finalUrl),
+        ),
+      );
+    }
+  }
+
   if (context.siteFilesChecked && !context.llmsFound) {
     issues.push(
       makeIssue(

@@ -639,6 +639,21 @@ describe('evaluateSite', () => {
     expect(found).toContain('ROBOTS_BLOCKS_ANSWER_BOTS');
   });
 
+  it('flags a sitemap that lists a page marked noindex', () => {
+    const issues = evaluateSite([page('https://a.example/', { noindex: true }), page('https://a.example/about')], context);
+    const found = issues.find((issue) => issue.code === 'SITEMAP_NOINDEX');
+    expect(found?.pages).toEqual(['https://a.example/']);
+    expect(found?.severity).toBe('warning');
+  });
+
+  it('does not flag a noindex page that is not in the sitemap', () => {
+    const found = evaluateSite(
+      [page('https://a.example/', { noindex: true }), page('https://a.example/about')],
+      { ...context, sitemapUrls: ['https://a.example/about'] },
+    ).map((issue) => issue.code);
+    expect(found).not.toContain('SITEMAP_NOINDEX');
+  });
+
   it('flags pages missing from the sitemap', () => {
     const issues = evaluateSite([page('https://a.example/'), page('https://a.example/extra')], context);
     expect(issues.find((issue) => issue.code === 'SITEMAP_MISSING_URLS')?.pages).toEqual(['https://a.example/extra']);
