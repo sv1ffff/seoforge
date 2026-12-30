@@ -1,5 +1,14 @@
 # seoforge
 
+## 0.7.0
+
+### Minor Changes
+
+- e313419: The audit now flags a page that sits in the sitemap while the page itself asks
+  crawlers to drop it, and `seoforge audit --fail-on-errors` exits 1 on any
+  error-level finding, so a CI job can gate on the audit without keeping a
+  baseline file.
+
 ## 0.6.2
 
 - **The release scripts have types.** `scripts/release-notes.mjs` now ships a declaration file, so the test that imports it typechecks. 0.6.1 could not publish because of it: `tsc` failed on the import, and both CI and the release run stop there.
