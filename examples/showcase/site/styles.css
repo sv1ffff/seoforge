@@ -487,3 +487,20 @@ table.days td:last-child, table.days th:last-child { text-align: right; }
   .chart-foot #chart-peak { display: none; }
   .verify .btn { width: 100%; justify-content: center; }
 }
+
+/* ---------- footer credit ---------- */
+.credit {
+  display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
+  margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--line);
+  font-family: var(--mono); font-size: 10.5px; color: var(--muted);
+}
+.credit a { color: var(--text); }
+.credit a:hover { color: var(--text); }
+.credit .by { display: flex; align-items: center; gap: 9px; }
+.credit img { display: block; width: 96px; height: 16px; opacity: .9; }
+.credit .by a:hover img { opacity: 1; }
+.fbot { margin-top: 16px; }
+@media (max-width: 640px) {
+  .credit { gap: 12px; font-size: 10px; }
+  .credit img { width: 84px; height: 14px; }
+}

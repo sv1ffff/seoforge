@@ -22,7 +22,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="/fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/styles.css?v=8">
+<link rel="stylesheet" href="/styles.css?v=9">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -32,7 +32,7 @@
       "name": "seoforge",
       "applicationCategory": "DeveloperApplication",
       "operatingSystem": "Node 18.17+, edge runtimes, browsers",
-      "softwareVersion": "0.6.2",
+      "softwareVersion": "0.7.0",
       "description": "Sitemaps, robots.txt, llms.txt, JSON-LD, feeds and Open Graph cards from one typed config, plus a CLI that audits a live site.",
       "url": "https://seoforge.saiff.cyou/",
       "codeRepository": "https://github.com/sv1ffff/seoforge",
@@ -84,7 +84,7 @@
 
 <header class="site-head">
   <div class="wrap head-in">
-    <a class="brand" href="/"><span class="mark"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false" fill="currentColor"><rect x="6" y="3" width="3" height="3"/><rect x="7" y="6" width="1" height="3"/><rect x="2" y="9" width="11" height="1"/><rect x="2" y="10" width="3" height="3"/><rect x="6" y="10" width="3" height="3"/><rect x="10" y="10" width="3" height="3"/></svg></span>seoforge<span class="ver">v0.6.2</span></a>
+    <a class="brand" href="/"><span class="mark"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false" fill="currentColor"><rect x="6" y="3" width="3" height="3"/><rect x="7" y="6" width="1" height="3"/><rect x="2" y="9" width="11" height="1"/><rect x="2" y="10" width="3" height="3"/><rect x="6" y="10" width="3" height="3"/><rect x="10" y="10" width="3" height="3"/></svg></span>seoforge<span class="ver">v0.7.0</span></a>
     <nav class="main" id="nav-main">
       <a href="#audit">Audit</a>
       <a href="#checks">Checks</a>
@@ -226,9 +226,9 @@
     <div class="split">
       <div class="term">
         <div class="term-bar"><i></i><i></i><i></i><span class="t">zsh — what the audit prints</span></div>
-        <pre><code><span class="c">$ npx seoforge audit https://seoforge.saiff.cyou</span>
-SEO audit of https://seoforge.saiff.cyou
-<span class="score-line">Score 100/100 (A)  2 pages in 0.6s</span>
+        <pre><code><span class="c">$ npx seoforge audit https://seoforge.saiff.cyou/</span>
+SEO audit of https://seoforge.saiff.cyou/
+<span class="score-line">Score 100/100 (A)  1 page in 0.8s</span>
 
 Crawlability     20/20  [##########]
 Indexability     25/25  [##########]
@@ -486,11 +486,15 @@ Do this, in order:
         <a href="/llms.txt">llms.txt</a>
       </div>
     </div>
+    <div class="credit">
+      <span>Developed by <a href="https://saiff.cyou">Saif Fikry</a></span>
+      <span class="by">Powered by <a href="https://instagram.com/ostrevon" aria-label="Ostrevon on Instagram"><img src="/ostrevon-wordmark.svg" alt="Ostrevon" width="96" height="16" loading="lazy"></a></span>
+    </div>
     <div class="fbot">
       <span>MIT © 2026 Saif Fikry</span>
-      <span>v0.6.2</span>
+      <span>v0.7.0</span>
       <a href="https://github.com/sv1ffff/seoforge#readme">documentation</a>
-      <span class="st"><i></i><span>This page was audited with seoforge: 100/100 (A), 2 pages.</span></span>
+      <span class="st"><i></i><span>This page was audited with seoforge: 100/100 (A), 1 page.</span></span>
     </div>
   </div>
 </footer>
