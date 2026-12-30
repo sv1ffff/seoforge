@@ -337,6 +337,22 @@ describe('baseline, badge and regression flags', () => {
     expect(JSON.parse(await readFile(baselinePath, 'utf8')).score.total).toBeGreaterThanOrEqual(0);
   });
 
+  it('exits 1 on an error-level finding when asked, and 0 otherwise', async () => {
+    const io = collector();
+    const broken = (async () =>
+      new Response('<!doctype html><html><head><title>Down</title></head><body><h1>Down</h1></body></html>', {
+        status: 500,
+        headers: { 'content-type': 'text/html' },
+      })) as unknown as typeof fetch;
+
+    expect(await runCli(['audit', 'https://a.example/', '--quiet'], io, { fetch: broken })).toBe(0);
+
+    const strict = collector();
+    const code = await runCli(['audit', 'https://a.example/', '--fail-on-errors', '--quiet'], strict, { fetch: broken });
+    expect(code).toBe(1);
+    expect(strict.err.join('\n')).toContain('error(s) found');
+  });
+
   it('stops when the baseline cannot be read', async () => {
     const dir = await tempDir();
     const io = collector();

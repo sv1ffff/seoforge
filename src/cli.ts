@@ -32,7 +32,7 @@ Commands:
   check <url> [--json] [--no-site-files] [--timeout <ms>]
       Fetch a live page and report canonical, hreflang, JSON-LD, robots and llms.txt problems.
 
-  audit <url> [--max-pages <n>] [--concurrency <n>] [--min-score <n>] [--json] [--markdown <file>]
+  audit <url> [--max-pages <n>] [--concurrency <n>] [--min-score <n>] [--fail-on-errors] [--json] [--markdown <file>]
         [--html <file>] [--badge <file>] [--baseline <file>] [--save-baseline <file>] [--fail-on-regression]
       Crawl a site, score six areas out of 100, and list every problem with a fix.
       --baseline compares against an earlier report; --fail-on-regression exits 1 when it got worse.
@@ -153,6 +153,7 @@ async function runAudit(args: string[], io: CliIo, options: CliOptions): Promise
       'max-pages': { type: 'string' },
       concurrency: { type: 'string' },
       'min-score': { type: 'string' },
+      'fail-on-errors': { type: 'boolean', default: false },
       markdown: { type: 'string' },
       html: { type: 'string' },
       badge: { type: 'string' },
@@ -231,6 +232,14 @@ async function runAudit(args: string[], io: CliIo, options: CliOptions): Promise
   if (Number.isFinite(minScore) && report.score.total < minScore) {
     io.stderr(`seoforge: score ${report.score.total} is below the minimum of ${minScore}.`);
     return 1;
+  }
+
+  if (parsed.values['fail-on-errors']) {
+    const errors = report.issues.filter((issue) => issue.severity === 'error');
+    if (errors.length > 0) {
+      io.stderr(`seoforge: ${errors.length} error(s) found: ${errors.map((issue) => issue.code).join(', ')}.`);
+      return 1;
+    }
   }
   return 0;
 }
