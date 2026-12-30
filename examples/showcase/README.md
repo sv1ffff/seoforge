@@ -9,6 +9,9 @@ The site at <https://seoforge.saiff.cyou>, deployed to Cloudflare Pages. It is a
 | `site/` | The static site. `index.template.html` is the source; `index.html` is generated. |
 | `brand/` | The mark as SVG: `seoforge-mark.svg` for large sizes, `seoforge-mark-16.svg` snapped to whole pixels for 16 and 32. `site/favicon.svg` and `site/assets/seoforge-mark.svg` are copies of the same geometry. |
 | `site/assets/audit.js` | seoforge's audit bundled for the browser with esbuild, IIFE, minified. |
+| `site/app.js` | The audit box: reads the URL, calls `/api/fetch`, renders the report. |
+| `site/live.js` | The phone menu, and the npm download counts (cached five minutes, last known numbers kept when the API is down). |
+| `site/fonts/` | Anton, Inter and JetBrains Mono, latin subset, self-hosted with their OFL licences. |
 | `functions/api/fetch.js` | A Pages Function that fetches a URL for the browser, because a browser cannot read a cross-origin response. It refuses private hosts, caps the body at 700 KB, times out at 12 s and passes the upstream status through. |
 | `generators/build.ts` | Writes robots.txt, sitemap.xml, llms.txt, llms-full.txt and og.png with the package itself, then injects the rule list into the page. |
 | `generators/audit-entry.ts` | The browser entry point for `site/assets/audit.js`. |
@@ -42,5 +45,7 @@ CLOUDFLARE_API_TOKEN=... CLOUDFLARE_ACCOUNT_ID=... \
 ```
 
 The custom domain `seoforge.saiff.cyou` is attached to the Pages project, with a proxied CNAME in the `saiff.cyou` zone.
+
+`site/_headers` is the CSP. It allows `https://api.npmjs.org` for the download counts, and keeps fonts on `'self'`, which is why the type is served from `site/fonts/`.
 
 `package.json` here exists only for `wrangler`. The site itself is plain HTML, CSS and one bundled script.

@@ -75,21 +75,31 @@ const rulesHtml = [
 ].join('\n');
 
 
-/** The published version, so the page never advertises an old one. */
-async function latestVersion(): Promise<string> {
-  let fallback = '0.0.0';
+interface PackageMeta {
+  version: string;
+  published: string;
+}
+
+/**
+ * The published version, so the page never advertises an old one, and the date
+ * of the first publish, so the download total starts where npm's own count
+ * starts instead of at a date someone typed here.
+ */
+async function packageMeta(): Promise<PackageMeta> {
+  let version = '0.0.0';
   try {
-    fallback = JSON.parse(readFileSync(join(process.cwd(), 'package.json'), 'utf8')).version as string;
+    version = JSON.parse(readFileSync(join(process.cwd(), 'package.json'), 'utf8')).version as string;
   } catch {
-    fallback = '0.0.0';
+    version = '0.0.0';
   }
   try {
-    const response = await fetch('https://registry.npmjs.org/seoforge/latest', { headers: { accept: 'application/json' } });
-    if (!response.ok) return fallback;
-    const data = (await response.json()) as { version?: string };
-    return data.version ?? fallback;
+    const response = await fetch('https://registry.npmjs.org/seoforge', { headers: { accept: 'application/json' } });
+    if (!response.ok) return { version, published: '' };
+    const data = (await response.json()) as { 'dist-tags'?: { latest?: string }; time?: { created?: string } };
+    const published = data.time?.created ? data.time.created.slice(0, 10) : '';
+    return { version: data['dist-tags']?.latest ?? version, published };
   } catch {
-    return fallback;
+    return { version, published: '' };
   }
 }
 
@@ -250,8 +260,11 @@ ${prompts}
 ${footnote}`;
 }
 
+const meta = await packageMeta();
 let html = readFileSync(join(SITE_DIR, 'index.template.html'), 'utf8');
-html = html.replace(/<!--VERSION-->/g, await latestVersion());
+html = html.replace(/<!--VERSION-->/g, meta.version);
+html = html.replace(/<!--PUBLISHED-->/g, meta.published);
+html = html.replace(/<!--CHECKCOUNT-->/g, String(codes.length));
 const promptSection = readPrompts();
 html = html.replace('<!--PROMPTS-->', promptSection ? renderPrompts(promptSection) : '');
 console.log('prompts:', promptSection ? promptSection.prompts.map((prompt) => prompt.tool).join(', ') : 'none in README yet');
