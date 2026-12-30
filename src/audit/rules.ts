@@ -1,5 +1,6 @@
 import type { IssueSeverity } from '../types.js';
-import type { AuditCategory, AuditIssue, PageAudit } from './types.js';
+import type { AuditCategory, AuditIssue, OriginProfile, PageAudit } from './types.js';
+import { comparableUrl, PRODUCTION } from './origin.js';
 
 const SEVERITY_RANK: Record<IssueSeverity, number> = { error: 0, warning: 1, info: 2 };
 
@@ -14,20 +15,17 @@ export function makeIssue(
   return { code, category, severity, message, fix, pages, count: pages.length };
 }
 
-function normalise(url: string): string {
-  try {
-    const parsed = new URL(url);
-    parsed.hash = '';
-    const path = parsed.pathname.replace(/\/+$/, '') || '/';
-    return `${parsed.origin}${path}${parsed.search}`;
-  } catch {
-    return url;
-  }
-}
-
-/** Page-level rules. Everything here reads one crawled page and nothing else. */
-export function evaluatePage(page: PageAudit): AuditIssue[] {
+/**
+ * Page-level rules. Everything here reads one crawled page and nothing else.
+ *
+ * `origin` says how strictly absolute URLs are judged: on a dev server a
+ * canonical that names the production domain is the correct answer, not a
+ * finding, so the comparison falls back to the path. The default is the strict
+ * reading, which is what a real site gets.
+ */
+export function evaluatePage(page: PageAudit, origin: OriginProfile = PRODUCTION): AuditIssue[] {
   const issues: AuditIssue[] = [];
+  const pathOnly = origin.pathOnly;
   const add = (code: string, category: AuditCategory, severity: IssueSeverity, message: string, fix: string) => {
     issues.push(makeIssue(code, category, severity, message, fix, [page.url]));
   };
@@ -82,7 +80,7 @@ export function evaluatePage(page: PageAudit): AuditIssue[] {
       `The canonical is relative ("${page.canonical}").`,
       'Make the canonical absolute. Search engines ignore relative canonicals.',
     );
-  } else if (normalise(page.canonical) !== normalise(page.finalUrl)) {
+  } else if (comparableUrl(page.canonical, pathOnly) !== comparableUrl(page.finalUrl, pathOnly)) {
     add(
       'CANONICAL_ELSEWHERE',
       'indexability',
@@ -94,10 +92,10 @@ export function evaluatePage(page: PageAudit): AuditIssue[] {
 
   const alternates = Object.entries(page.alternates);
   if (alternates.length > 0) {
-    const self = normalise(page.finalUrl);
+    const self = comparableUrl(page.finalUrl, pathOnly);
     const hasSelf = alternates.some(([, href]) => {
       try {
-        return normalise(new URL(href, page.finalUrl).toString()) === self;
+        return comparableUrl(new URL(href, page.finalUrl).toString(), pathOnly) === self;
       } catch {
         return false;
       }
@@ -327,7 +325,7 @@ export function evaluatePage(page: PageAudit): AuditIssue[] {
     );
   }
 
-  if (page.jsonLdTypes.length > 0 && page.wordCount >= 300 && !describesThePage(page)) {
+  if (page.jsonLdTypes.length > 0 && page.wordCount >= 300 && !describesThePage(page, pathOnly)) {
     add(
       'JSONLD_NO_ARTICLE_TYPE',
       'structured-data',
@@ -372,10 +370,10 @@ const PAGE_TYPES = new Set([
   'Review',
 ]);
 
-function sameUrl(a: string | undefined, b: string): boolean {
+function sameUrl(a: string | undefined, b: string, pathOnly: boolean): boolean {
   if (!a) return false;
   try {
-    return normalise(new URL(a, b).toString()) === normalise(b);
+    return comparableUrl(new URL(a, b).toString(), pathOnly) === comparableUrl(b, pathOnly);
   } catch {
     return false;
   }
@@ -388,7 +386,7 @@ function sameUrl(a: string | undefined, b: string): boolean {
  * profile page carrying a Person, or a page carrying its own WebSite node, is
  * described rather than flagged.
  */
-function describesThePage(page: PageAudit): boolean {
+function describesThePage(page: PageAudit, pathOnly: boolean): boolean {
   if (page.jsonLdTypes.some((type) => PAGE_TYPES.has(type) || /Page$/.test(type))) return true;
 
   let describes = false;
@@ -410,7 +408,7 @@ function describesThePage(page: PageAudit): boolean {
           ? ((about as Record<string, unknown>)['@id'] as string)
           : undefined;
 
-    if (sameUrl(url, page.finalUrl) || sameUrl(aboutUrl, page.finalUrl)) {
+    if (sameUrl(url, page.finalUrl, pathOnly) || sameUrl(aboutUrl, page.finalUrl, pathOnly)) {
       describes = true;
       return;
     }
@@ -443,6 +441,8 @@ export function duplicateJsonLdIds(blocks: unknown[]): string[] {
 export interface SiteContext {
   origin: string;
   https: boolean;
+  /** How strictly absolute URLs are judged. Omitted means production. */
+  profile?: OriginProfile;
   sitemapUrls: string[];
   robotsFound: boolean;
   robotsHasSitemap: boolean;
@@ -457,12 +457,15 @@ export interface SiteContext {
 /** Site-wide rules: things that only make sense once several pages are known. */
 export function evaluateSite(pages: PageAudit[], context: SiteContext): AuditIssue[] {
   const issues: AuditIssue[] = [];
+  const profile = context.profile ?? PRODUCTION;
+  const pathOnly = profile.pathOnly;
   const okPages = pages.filter((page) => page.status < 400);
   // A noindex page is not supposed to be in the sitemap, and it does not
   // compete for rankings, so it cannot share a title with a page that does.
   const indexable = okPages.filter((page) => !page.noindex);
 
-  if (!context.https) {
+  // A dev server has no certificate to serve and no visitors to scare away.
+  if (!context.https && profile.kind !== 'local') {
     issues.push(
       makeIssue(
         'SITE_NOT_HTTPS',
@@ -549,8 +552,10 @@ export function evaluateSite(pages: PageAudit[], context: SiteContext): AuditIss
   }
 
   if (context.sitemapUrls.length > 0) {
-    const listed = new Set(context.sitemapUrls.map(normalise));
-    const missing = indexable.filter((page) => !listed.has(normalise(page.finalUrl))).map((page) => page.finalUrl);
+    const listed = new Set(context.sitemapUrls.map((url) => comparableUrl(url, pathOnly)));
+    const missing = indexable
+      .filter((page) => !listed.has(comparableUrl(page.finalUrl, pathOnly)))
+      .map((page) => page.finalUrl);
     if (missing.length > 0) {
       issues.push(
         makeIssue(
@@ -566,10 +571,10 @@ export function evaluateSite(pages: PageAudit[], context: SiteContext): AuditIss
   }
 
   if (context.sitemapUrls.length > 0) {
-    const listed = new Set(context.sitemapUrls.map(normalise));
+    const listed = new Set(context.sitemapUrls.map((url) => comparableUrl(url, pathOnly)));
     // A sitemap that lists a page the page itself asks crawlers to drop is a
     // contradiction: the crawl is spent either way, and the two signals cancel.
-    const contradictory = okPages.filter((page) => page.noindex && listed.has(normalise(page.finalUrl)));
+    const contradictory = okPages.filter((page) => page.noindex && listed.has(comparableUrl(page.finalUrl, pathOnly)));
     if (contradictory.length > 0) {
       issues.push(
         makeIssue(

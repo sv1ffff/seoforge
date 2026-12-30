@@ -135,7 +135,16 @@ export {
   type Raster,
 } from './og/index.js';
 export { lintHtml, formatLint, type LintOptions } from './lint.js';
-export { explainRule, formatRule, listRules, type RuleDoc } from './catalog.js';
+export {
+  explainRule,
+  explainType,
+  formatRule,
+  formatType,
+  listRules,
+  listTypes,
+  type RuleDoc,
+  type TypeDoc,
+} from './catalog.js';
 export {
   SearchConsoleError,
   createSearchConsoleClient,
@@ -218,6 +227,7 @@ export { scoreAudit } from './audit/score.js';
 export { parseDocument, countWords, jsonLdTypes, type ParsedDocument } from './audit/parse.js';
 export { parseRobots, robotsAllows, groupFor, type RobotsFile, type RobotsRule } from './audit/robots.js';
 export { evaluatePage, evaluateSite, mergeIssues, makeIssue, duplicateJsonLdIds, type SiteContext } from './audit/rules.js';
+export { comparableUrl, describeOrigin, isLocalHost, PRODUCTION } from './audit/origin.js';
 export {
   AUDIT_CATEGORIES,
   CATEGORY_MAX,
@@ -228,6 +238,7 @@ export {
   type AuditScore,
   type AuditStats,
   type LlmsReport,
+  type OriginProfile,
   type PageAudit,
   type RobotsReport,
   type SitemapReport,

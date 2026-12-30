@@ -11,7 +11,7 @@ import { auditToHtml, auditToMarkdown, formatAudit } from './audit/report.js';
 import { compareAudits, formatComparison } from './audit/compare.js';
 import { scoreBadge } from './badge.js';
 import { indexNowKeyFile, isValidIndexNowKey, submitIndexNow } from './indexnow.js';
-import { explainRule, formatRule, listRules } from './catalog.js';
+import { explainRule, explainType, formatRule, formatType, listRules, listTypes } from './catalog.js';
 import { migrateConfig, migrationNotes, renderMigratedConfig } from './migrate.js';
 import {
   SearchConsoleError,
@@ -339,18 +339,28 @@ async function runExplain(args: string[], io: CliIo): Promise<number> {
       return 0;
     }
     for (const rule of rules) io.stdout(`${rule.code.padEnd(30)} ${rule.what}`);
+    io.stdout('');
+    io.stdout(`Config types: ${listTypes().map((type) => type.name).join(', ')}. "seoforge explain SiteInfo" prints the fields.`);
     return 0;
   }
 
   const code = parsed.positionals[0]!;
   const doc = explainRule(code);
-  if (!doc) {
-    io.stderr(`seoforge: no rule called "${code}". Run "seoforge explain --list" to see every code.`);
-    return 2;
+  if (doc) {
+    io.stdout(parsed.values.json ? JSON.stringify(doc, null, 2) : formatRule(doc));
+    return 0;
   }
 
-  io.stdout(parsed.values.json ? JSON.stringify(doc, null, 2) : formatRule(doc));
-  return 0;
+  const type = explainType(code);
+  if (type) {
+    io.stdout(parsed.values.json ? JSON.stringify(type, null, 2) : formatType(type));
+    return 0;
+  }
+
+  io.stderr(
+    `seoforge: no rule called "${code}". Run "seoforge explain --list" to see every code, or "seoforge explain SiteInfo" for a config type.`,
+  );
+  return 2;
 }
 
 function isoDate(date: Date): string {

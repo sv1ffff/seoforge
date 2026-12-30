@@ -44,6 +44,12 @@ export function formatAudit(report: AuditReport): string {
     lines.push(`${label} ${String(value).padStart(2, ' ')}/${max}  [${bar(value, max)}]`);
   }
 
+  const notes = report.notes ?? [];
+  if (notes.length > 0) {
+    lines.push('');
+    for (const note of notes) lines.push(`Note: ${note}`);
+  }
+
   if (report.siteIssues.length > 0) {
     lines.push('', 'Site files');
     for (const issue of report.siteIssues) {
@@ -103,6 +109,7 @@ export function auditToMarkdown(report: AuditReport): string {
 
   lines.push(`# SEO audit: ${site.host}`, '');
   lines.push(`**Score ${score.total}/100 (${score.grade})** across ${plural(stats.crawled, 'page')} in ${(stats.durationMs / 1000).toFixed(1)}s.`, '');
+  for (const note of report.notes ?? []) lines.push(`> ${note}`, '');
   lines.push('| Area | Score |', '| --- | --- |');
   for (const category of AUDIT_CATEGORIES) {
     lines.push(`| ${CATEGORY_LABEL[category]} | ${score.categories[category]}/${CATEGORY_MAX[category]} |`);
@@ -189,6 +196,8 @@ export function auditToHtml(report: AuditReport): string {
     )
     .join('\n');
 
+  const notesHtml = (report.notes ?? []).map((note) => `<p class="note">${escapeHtml(note)}</p>`).join('\n  ');
+
   const files = [
     report.robots ? `robots.txt: ${report.robots.found ? `${report.robots.sitemaps.length} sitemap(s), ${report.robots.namedAgents.length} named agent(s)` : 'missing'}` : '',
     report.sitemap ? `sitemap: ${report.sitemap.found ? `${report.sitemap.urlCount} URL(s)${report.sitemap.isIndex ? ` from ${report.sitemap.children} child file(s)` : ''}` : 'missing'}` : '',
@@ -211,6 +220,7 @@ export function auditToHtml(report: AuditReport): string {
   h1 a { color: inherit; text-decoration: none; border-bottom: 1px solid var(--line); }
   h2 { font-size: 1rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 2.5rem 0 .75rem; }
   .meta { color: var(--muted); font-size: .9rem; }
+  .note { color: var(--muted); font-size: .9rem; margin: .5rem 0 0; }
   .score { display: flex; align-items: baseline; gap: .75rem; margin: 1.25rem 0 .25rem; }
   .score .total { font-size: 3rem; font-weight: 700; line-height: 1; }
   .score .grade { font-size: 1rem; font-weight: 700; color: #fff; background: ${GRADE_COLOR[band]}; padding: .15rem .5rem; border-radius: .35rem; }
@@ -238,6 +248,7 @@ export function auditToHtml(report: AuditReport): string {
   <h1><a href="${escapeHtml(site.url)}">${escapeHtml(site.host)}</a></h1>
   <div class="meta">${escapeHtml(when)} UTC · ${stats.crawled} page(s) crawled in ${(stats.durationMs / 1000).toFixed(1)}s · ${stats.errors} error page(s) · ${stats.blockedByRobots} blocked by robots.txt</div>
   <div class="score"><span class="total">${score.total}</span><span>/100</span><span class="grade">${score.grade}</span></div>
+  ${notesHtml}
 
   <h2>Areas</h2>
   <table>

@@ -1,7 +1,17 @@
-import type { AuditIssue, AuditOptions, AuditReport, LlmsReport, PageAudit, RobotsReport, SitemapReport } from './types.js';
+import type {
+  AuditIssue,
+  AuditOptions,
+  AuditReport,
+  LlmsReport,
+  OriginProfile,
+  PageAudit,
+  RobotsReport,
+  SitemapReport,
+} from './types.js';
 import { parseDocument, jsonLdTypes, type ParsedDocument } from './parse.js';
 import { parseRobots, robotsAllows, type RobotsFile } from './robots.js';
 import { evaluatePage, evaluateSite, mergeIssues, makeIssue, type SiteContext } from './rules.js';
+import { describeOrigin } from './origin.js';
 import { scoreAudit } from './score.js';
 import { runPlugins } from '../plugins.js';
 
@@ -155,6 +165,7 @@ function buildPage(
   depth: number,
   result: FetchResult,
   document: ParsedDocument,
+  origin: OriginProfile,
 ): PageAudit {
   const page: PageAudit = {
     url: requestedUrl,
@@ -188,7 +199,7 @@ function buildPage(
   if (document.ogTitle) page.ogTitle = document.ogTitle;
   if (document.ogImage) page.ogImage = document.ogImage;
   if (document.twitterCard) page.twitterCard = document.twitterCard;
-  page.issues = evaluatePage(page);
+  page.issues = evaluatePage(page, origin);
   return page;
 }
 
@@ -202,6 +213,9 @@ export async function auditSite(input: string, options: AuditOptions = {}): Prom
   const seed = absolute(input);
   const seedUrl = new URL(seed);
   const origin = seedUrl.origin;
+  // A dev server is judged on paths: its canonicals name the production domain,
+  // which is the right answer there and a finding on the real site.
+  const profile = describeOrigin(seedUrl);
   const maxPages = options.maxPages ?? 25;
   const concurrency = Math.max(1, options.concurrency ?? 4);
   const maxDepth = options.maxDepth ?? 3;
@@ -318,7 +332,7 @@ export async function auditSite(input: string, options: AuditOptions = {}): Prom
       recorded.add(identity);
       seen.add(identity);
 
-      const built = buildPage(url, item.depth, result, document);
+      const built = buildPage(url, item.depth, result, document, profile);
       const extra = runPlugins(options.plugins, { page: built });
       if (extra.length > 0) built.issues = [...built.issues, ...extra];
       pages.push(built);
@@ -367,6 +381,7 @@ export async function auditSite(input: string, options: AuditOptions = {}): Prom
   const context: SiteContext = {
     origin,
     https: seedUrl.protocol === 'https:',
+    profile,
     sitemapUrls: sitemap?.urls ?? [],
     robotsFound: robots?.report.found ?? false,
     robotsHasSitemap: (robots?.report.sitemaps.length ?? 0) > 0,
@@ -411,6 +426,8 @@ export async function auditSite(input: string, options: AuditOptions = {}): Prom
     issues,
     score,
   };
+
+  if (profile.note) report.notes = [profile.note];
 
   if (robots) report.robots = robots.report;
   if (sitemap) report.sitemap = sitemap.report;

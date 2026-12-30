@@ -1,6 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { buildSeo } from '../../../src/build.js';
+import { listRules } from '../../../src/catalog.js';
 import { auditSite } from '../../../src/audit/index.js';
 import { formatAudit } from '../../../src/audit/report.js';
 
@@ -55,6 +56,17 @@ for (const [path, content] of Object.entries(artifacts.files)) {
 // The OG card is a designed asset in the site's own type and palette: brand/og-card.html,
 // rendered at 1200x630 to brand/og-card.png. The build copies it into the site.
 write('og.png', readFileSync(join(SHOWCASE_DIR, 'brand/og-card.png')));
+
+// llms-full.txt is what a reader or an assistant asks for when it wants the whole
+// documentation in one request. buildSeo puts the pages in it; every rule the
+// package can report goes after them, from the catalogue the CLI reads, so a code
+// in an audit report can be looked up without leaving the file. That includes the
+// build-side rules the audit never reports, OG_IMAGE_MISSING among them.
+const full = artifacts.files['llms-full.txt'] ?? '';
+const ruleDocs = listRules()
+  .map((rule) => `### ${rule.code} (${rule.source})\n\n${rule.what}\n\nWhy it matters: ${rule.why}\n\nHow to fix it: ${rule.fix}`)
+  .join('\n\n');
+write('llms-full.txt', `${full.trimEnd()}\n\n---\n\n## Every rule seoforge can report\n\n${ruleDocs}\n`);
 
 // Every rule the audit can report, read straight from the source.
 const rulesSource = readFileSync(join(process.cwd(), 'src/audit/rules.ts'), 'utf8');

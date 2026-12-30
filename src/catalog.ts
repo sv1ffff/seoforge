@@ -105,6 +105,59 @@ export function explainRule(code: string): RuleDoc | undefined {
   return BY_CODE.get(code.trim().toUpperCase());
 }
 
+/** A config type, documented the same way a rule is, so the CLI can answer for both. */
+export interface TypeDoc {
+  name: string;
+  /** What it is, in one line. */
+  what: string;
+  /** Its fields, in the order they matter. */
+  fields: Array<{ name: string; what: string }>;
+}
+
+const TYPES: TypeDoc[] = [
+  {
+    name: 'SiteInfo',
+    what: 'The site itself, the object every canonical, loc, hreflang entry and social card resolves against. Pass it as `site` to buildSeo, buildHead, buildLlmsTxt or any generator.',
+    fields: [
+      { name: 'name', what: 'The site name, as it appears in Open Graph cards, llms.txt and JSON-LD. Required.' },
+      { name: 'url', what: 'The absolute https origin, e.g. https://example.com. Required, and the one field to get right: everything else is resolved against it.' },
+      { name: 'description', what: 'One or two sentences about the site. Used as the fallback meta description and in llms.txt.' },
+      { name: 'locale', what: 'Default locale, e.g. en, en_US or ar-EG. Becomes og:locale and the hreflang default.' },
+      { name: 'logo', what: 'Path or URL to the logo. Used by Organization JSON-LD.' },
+      { name: 'twitter', what: 'The X handle, with or without the leading @. Becomes twitter:site.' },
+      { name: 'sameAs', what: 'Profile URLs for the same organisation: social accounts, GitHub, a knowledge panel source.' },
+      { name: 'email', what: 'Contact address, for Organization JSON-LD.' },
+      { name: 'phone', what: 'Contact phone, for Organization JSON-LD.' },
+      { name: 'address', what: 'A PostalAddress: streetAddress, addressLocality, addressRegion, postalCode, addressCountry.' },
+      { name: 'image', what: 'The default social card, 1200 by 630. Every page with no images of its own falls back to it; without it, OG_IMAGE_MISSING fires.' },
+    ],
+  },
+];
+
+const TYPES_BY_NAME = new Map(TYPES.map((doc) => [doc.name.toLowerCase(), doc]));
+
+/** Every config type the package can explain, in name order. */
+export function listTypes(): TypeDoc[] {
+  return [...TYPES].sort((a, b) => a.name.localeCompare(b.name));
+}
+
+export function explainType(name: string): TypeDoc | undefined {
+  return TYPES_BY_NAME.get(name.trim().toLowerCase());
+}
+
+/** A type's documentation as a block of text, for a terminal. */
+export function formatType(doc: TypeDoc): string {
+  const width = Math.max(...doc.fields.map((field) => field.name.length));
+  return [
+    `${doc.name} (type)`,
+    '',
+    `What it is: ${doc.what}`,
+    '',
+    'Fields:',
+    ...doc.fields.map((field) => `  ${field.name.padEnd(width)}  ${field.what}`),
+  ].join('\n');
+}
+
 /** The documentation as a block of text, for a terminal or a README. */
 export function formatRule(doc: RuleDoc): string {
   return [

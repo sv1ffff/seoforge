@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { explainRule, formatRule, listRules } from '../src/index.js';
+import { explainRule, explainType, formatRule, formatType, listRules, listTypes } from '../src/index.js';
 import { runCli, type CliIo } from '../src/cli.js';
 
 function collector(): CliIo & { out: string[]; err: string[] } {
@@ -44,6 +44,43 @@ describe('the rule catalogue', () => {
     const codes = listRules().map((rule) => rule.code);
     expect(codes.length).toBeGreaterThan(60);
     expect([...codes].sort((a, b) => a.localeCompare(b))).toEqual(codes);
+  });
+});
+
+describe('the config type catalogue', () => {
+  it('documents SiteInfo field by field', () => {
+    const doc = explainType('siteinfo');
+    expect(doc?.name).toBe('SiteInfo');
+    expect(doc?.fields.map((field) => field.name)).toContain('url');
+    expect(doc?.what.length).toBeGreaterThan(40);
+  });
+
+  it('formats a type for a terminal', () => {
+    const text = formatType(explainType('SiteInfo')!);
+    expect(text).toContain('SiteInfo (type)');
+    expect(text).toContain('Fields:');
+    expect(text).toContain('The absolute https origin');
+  });
+
+  it('lists the types and knows nothing about the rest', () => {
+    expect(listTypes().map((type) => type.name)).toEqual(['SiteInfo']);
+    expect(explainType('NOPE')).toBeUndefined();
+  });
+
+  it('explains a type from the command line', async () => {
+    const io = collector();
+    expect(await runCli(['explain', 'SiteInfo'], io)).toBe(0);
+    expect(io.out.join('\n')).toContain('What it is:');
+
+    const json = collector();
+    await runCli(['explain', 'siteinfo', '--json'], json);
+    expect(JSON.parse(json.out.join('\n')).name).toBe('SiteInfo');
+  });
+
+  it('points at the types when it lists the rules', async () => {
+    const io = collector();
+    await runCli(['explain', '--list'], io);
+    expect(io.out.join('\n')).toContain('Config types: SiteInfo');
   });
 });
 

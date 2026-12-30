@@ -12,8 +12,652 @@ Last updated: 2026-12-30
 
 One typed config writes your sitemap, robots.txt, llms.txt, JSON-LD, feeds and Open Graph cards. One command audits the live site and tells you what is wrong.
 
-### [seoforge statistics: downloads, releases and what the audit found](https://seoforge.saiff.cyou/statistics)
+### [seoforge statistics: downloads, releases and the audit](https://seoforge.saiff.cyou/statistics)
 
 Last updated: 2026-12-30
 
 The download figures npm has counted for seoforge, the release dates, and the audit score for this site, with the raw npm endpoint behind each number.
+
+---
+
+## Every rule seoforge can report
+
+### BROKEN_LINKS (audit)
+
+Internal links answer with an error.
+
+Why it matters: A dead link wastes a crawl slot and tells a reader the site is not maintained.
+
+How to fix it: Fix the href, or redirect the old URL to the page that replaced it.
+
+### CANONICAL_ELSEWHERE (audit)
+
+The canonical points at a different URL.
+
+Why it matters: The page is telling search engines it is a copy, so it will not rank on its own.
+
+How to fix it: If the page is a duplicate, that is correct; if it should rank, point the canonical at itself.
+
+### CANONICAL_MISSING (audit)
+
+The page has no canonical link.
+
+Why it matters: With more than one URL for the same content, a crawler picks the winner itself.
+
+How to fix it: Add `<link rel="canonical">` with the absolute URL of the page, or let buildHead write it.
+
+### CANONICAL_RELATIVE (audit)
+
+The canonical is a path, not an absolute URL.
+
+Why it matters: Search engines ignore a relative canonical, so the page competes with its own duplicates.
+
+How to fix it: Resolve it against the site URL, e.g. `https://yoursite.com/pricing`.
+
+### CANONICAL_TRAILING_SLASH (build)
+
+A canonical and its route disagree about the trailing slash.
+
+Why it matters: The two URLs are treated as different pages.
+
+How to fix it: Pick one form and set sitemap.trailingSlash to enforce it.
+
+### DESCRIPTION_MISSING (audit)
+
+The page has no meta description.
+
+Why it matters: A search engine writes the snippet itself, and it is rarely the sentence you would pick.
+
+How to fix it: Write 120 to 155 characters that answer the title.
+
+### DESCRIPTION_TOO_LONG (audit)
+
+The meta description is longer than the snippet.
+
+Why it matters: It gets cut mid-sentence.
+
+How to fix it: Keep it to about 155 characters.
+
+### DUPLICATE_DESCRIPTION (audit)
+
+Several pages share a meta description.
+
+Why it matters: A reused description reads as boilerplate and stops matching the page.
+
+How to fix it: Write a description per page, or leave it out and let the engine choose.
+
+### DUPLICATE_JSONLD_ID (build)
+
+Two JSON-LD nodes share an @id.
+
+Why it matters: Parsers merge them unpredictably, so one description of the entity overwrites the other.
+
+How to fix it: Merge them on purpose with jsonLdGraph, or give each node its own @id.
+
+### DUPLICATE_ROUTE (build)
+
+The same URL appears twice in the route list.
+
+Why it matters: Duplicate entries make the sitemap and llms.txt confusing, and the last one wins silently.
+
+How to fix it: Keep one entry per URL.
+
+### DUPLICATE_TITLE (audit)
+
+More than one page uses the same title.
+
+Why it matters: Pages with identical titles compete with each other for the same query.
+
+How to fix it: Give every page its own title that names what that page is.
+
+### EXTERNAL_LINK_BROKEN (audit)
+
+Links to other sites answer with an error.
+
+Why it matters: Outbound links that 404 cost trust with readers and with crawlers.
+
+How to fix it: Update the URL to the current one, or remove the link.
+
+### FETCH_FAILED (audit)
+
+The page could not be fetched at all.
+
+Why it matters: A URL that does not answer is a URL no crawler can index.
+
+How to fix it: Check the URL resolves, the host is up and the certificate is valid.
+
+### FORM_INPUT_NO_LABEL (audit)
+
+Form inputs have no label.
+
+Why it matters: A placeholder is not a label: it disappears on typing and screen readers may not announce it.
+
+How to fix it: Give each input a `<label for>` or an aria-label.
+
+### H1_MISSING (audit)
+
+The page has no h1.
+
+Why it matters: The h1 is the strongest statement of what the page is about.
+
+How to fix it: Add one h1 that names the page, and use h2 for the sections under it.
+
+### H1_MULTIPLE (audit)
+
+The page has more than one h1.
+
+Why it matters: Two h1s leave a machine guessing which one is the topic.
+
+How to fix it: Keep one h1 and move the rest to h2.
+
+### HEADING_MULTIPLE_H1 (audit)
+
+The page has more than one level-one heading.
+
+Why it matters: The outline stops being a single statement of the page topic.
+
+How to fix it: Keep one h1 and demote the others to h2.
+
+### HEADING_SKIP (audit)
+
+A heading jumps a level, for example h1 to h3.
+
+Why it matters: Skipped levels break the outline a crawler and a screen reader read the page from.
+
+How to fix it: Step through the levels in order.
+
+### HREFLANG_INVALID_CODE (build)
+
+An hreflang is not a language code.
+
+Why it matters: An invalid code is ignored, and the set can fail with it.
+
+How to fix it: Use ISO 639-1 codes such as en or ar, optionally with a region: en-GB.
+
+### HREFLANG_MISSING_SELF (audit)
+
+The hreflang set does not include the page itself.
+
+Why it matters: Google drops a set that does not reference itself, so every translation loses the connection.
+
+How to fix it: Add an entry for the page you are on, with its own locale, to the set.
+
+### HREFLANG_MISSING_XDEFAULT (build)
+
+The hreflang set has no x-default.
+
+Why it matters: A visitor whose language you do not publish has no page chosen for them.
+
+How to fix it: Add x-default pointing at the version a stranger should land on.
+
+### HREFLANG_NO_XDEFAULT (audit)
+
+The hreflang set has no x-default.
+
+Why it matters: A visitor whose language you do not publish has no page chosen for them.
+
+How to fix it: Add `x-default` pointing at the version a stranger should land on, usually the default locale.
+
+### HREFLANG_NONE (build)
+
+The page has no hreflang alternates.
+
+Why it matters: Nothing is wrong for a single-language site; a translated site without them shows the wrong language.
+
+How to fix it: For a multi-language site, give each page the full set with hreflangMatrix.
+
+### HREFLANG_RELATIVE (build)
+
+An hreflang href is a path.
+
+Why it matters: Alternates have to be absolute to be followed.
+
+How to fix it: Give the full URL, or let seoforge resolve it against site.url.
+
+### HTTP_ERROR (audit)
+
+The page answered with a 4xx or 5xx status.
+
+Why it matters: A crawler drops the URL, and any link pointing at it loses the traffic it was meant to pass on.
+
+How to fix it: Restore the page, or redirect the URL to the closest page that still exists with a 301.
+
+### IMAGE_ALT_MISSING (audit)
+
+Images have no alt text.
+
+Why it matters: Screen readers skip them and image search cannot read them.
+
+How to fix it: Describe each image in alt, and use alt="" for decoration.
+
+### INVALID_CHANGEFREQ (build)
+
+A changefreq is not one of the protocol values.
+
+Why it matters: The value is ignored.
+
+How to fix it: Use always, hourly, daily, weekly, monthly, yearly or never.
+
+### INVALID_LASTMOD (build)
+
+A lastmod does not parse as a date.
+
+Why it matters: An invalid date is ignored, and the entry looks undated.
+
+How to fix it: Use an ISO date string or a Date object.
+
+### JSONLD_BAD_DATE (jsonld)
+
+A date property does not parse.
+
+Why it matters: An invalid date is ignored, and the node looks incomplete.
+
+How to fix it: Use an ISO 8601 date, e.g. 2026-12-19.
+
+### JSONLD_BAD_PRICE (jsonld)
+
+A price is not a number.
+
+Why it matters: A price a consumer cannot read is a price it will not show.
+
+How to fix it: Use a number or a numeric string, and put the currency in priceCurrency.
+
+### JSONLD_DUPLICATE_ID (audit)
+
+Two nodes share an @id.
+
+Why it matters: Parsers merge them unpredictably.
+
+How to fix it: Merge them on purpose with jsonLdGraph, or give each node its own @id.
+
+### JSONLD_INVALID (audit)
+
+A JSON-LD block does not parse.
+
+Why it matters: A block that does not parse is ignored completely.
+
+How to fix it: Validate the JSON, and escape `<` in any string that comes from content.
+
+### JSONLD_INVALID_JSON (build)
+
+The JSON-LD block does not parse.
+
+Why it matters: It is ignored entirely.
+
+How to fix it: Build it with the typed builders and serializeJsonLd.
+
+### JSONLD_MISSING (audit)
+
+The page has no JSON-LD.
+
+Why it matters: Structured data is what makes a page eligible for rich results and what tells an answer engine which entity it is looking at.
+
+How to fix it: Describe the page: Organization and WebSite on the home page, Article on posts, Product on products.
+
+### JSONLD_MISSING_RECOMMENDED (jsonld)
+
+A JSON-LD node is missing a recommended property.
+
+Why it matters: Recommended properties are what rich results and answer engines read.
+
+How to fix it: Add the property the message names, or pass it in the builder input.
+
+### JSONLD_MISSING_REQUIRED (jsonld)
+
+A JSON-LD node is missing a property its type requires.
+
+Why it matters: Consumers drop the node without it.
+
+How to fix it: Add the property: name on an Organization, price and priceCurrency on an Offer, headline and datePublished on an Article.
+
+### JSONLD_MISSING_TYPE (build)
+
+A node has no @type.
+
+Why it matters: No consumer can use a node without a type.
+
+How to fix it: Give every node an @type.
+
+### JSONLD_NO_ARTICLE_TYPE (audit)
+
+A long page has JSON-LD but nothing that describes the content itself.
+
+Why it matters: Organization and WebSite say what the site is, not what the page is.
+
+How to fix it: Add a node for the page itself: Article or BlogPosting for a post, Product for a product, ProfilePage with a Person for a profile, CollectionPage with an ItemList for a category, WebPage as the general case. Any type ending in Page counts, and so does a node whose url or mainEntityOfPage is this page.
+
+### JSONLD_RELATIVE_URL (jsonld)
+
+A URL property is relative.
+
+Why it matters: Search engines ignore relative values in JSON-LD.
+
+How to fix it: Use the absolute URL.
+
+### JSONLD_REPEATED_CONTEXT (build)
+
+A node repeats @context inside the graph.
+
+Why it matters: Only the top level needs it, and repeats confuse some parsers.
+
+How to fix it: Use jsonLdGraph, which puts one @context at the top.
+
+### LANG_MISSING (audit)
+
+The html element has no lang attribute.
+
+Why it matters: Translation tools, screen readers and search engines all use it to know the language of the page.
+
+How to fix it: Add `<html lang="en">` with the language of the content.
+
+### LINK_EMPTY_TEXT (audit)
+
+Links have no readable text.
+
+Why it matters: A crawler cannot tell an icon link from decoration, and a screen reader reads it as "link".
+
+How to fix it: Give every link text, or an aria-label, that says where it goes.
+
+### LLMS_MISSING (audit)
+
+There is no llms.txt.
+
+Why it matters: It is a cheap way to give an assistant a clean summary and a map of the site.
+
+How to fix it: Generate one with buildLlmsTxt, or `seoforge build`.
+
+### LLMS_MISSING_SUMMARY (build)
+
+The generated llms.txt has no summary.
+
+Why it matters: The blockquote is the first thing a reader sees.
+
+How to fix it: Set site.description or llms.summary.
+
+### LLMS_MISSING_TITLE (build)
+
+The generated llms.txt has no title.
+
+Why it matters: The convention starts with the site name.
+
+How to fix it: Set site.name.
+
+### LLMS_NO_SUMMARY (audit)
+
+llms.txt has no summary blockquote.
+
+Why it matters: The blockquote is the one line a reader sees first.
+
+How to fix it: Add `> One sentence about the site.` under the heading.
+
+### LLMS_NO_TITLE (audit)
+
+llms.txt has no level-one heading.
+
+Why it matters: The convention starts with the site name as an h1.
+
+How to fix it: Start the file with `# Your site name`.
+
+### MISSING_LASTMOD (build)
+
+A sitemap entry has no lastmod.
+
+Why it matters: A crawler cannot tell what changed, so it re-fetches everything or nothing.
+
+How to fix it: Set lastmod from the content itself, not the build time.
+
+### NO_MAIN_LANDMARK (audit)
+
+The page has no main landmark.
+
+Why it matters: A screen reader cannot skip the navigation, and a reader cannot tell where the content starts.
+
+How to fix it: Wrap the content in `<main>`.
+
+### NOINDEX (audit)
+
+The page carries a noindex directive.
+
+Why it matters: It cannot appear in results at all.
+
+How to fix it: Remove noindex from pages that should rank, and keep it on carts, accounts and search results.
+
+### NOINDEX_IN_SITEMAP (build)
+
+A page marked noindex is still listed in the sitemap.
+
+Why it matters: It wastes crawl budget and the two signals contradict each other.
+
+How to fix it: Exclude the page from the sitemap, or drop the noindex.
+
+### OG_IMAGE_MISSING (build)
+
+There is no og:image.
+
+Why it matters: Shared links show a blank card.
+
+How to fix it: Set site.image, or generate a card per page with ogImagePng.
+
+### OG_INCOMPLETE (audit)
+
+Open Graph tags are missing or incomplete.
+
+Why it matters: A shared link renders as a bare URL instead of a card.
+
+How to fix it: Add og:title, og:description and og:image at 1200 by 630.
+
+### PRIORITY_OUT_OF_RANGE (build)
+
+A priority is outside 0 to 1.
+
+Why it matters: The value is ignored.
+
+How to fix it: Use a number from 0 to 1.
+
+### REDIRECT_CHAIN (audit)
+
+The page went through more than one redirect before it loaded.
+
+Why it matters: Every hop is a request, and long chains leak the signal the link was passing.
+
+How to fix it: Point links at the final URL, and make each old URL redirect straight to it in one hop.
+
+### RELATIVE_CANONICAL (build)
+
+A canonical was built as a path.
+
+Why it matters: Search engines ignore a canonical without a domain.
+
+How to fix it: Set site.url to the absolute origin so every canonical resolves against it.
+
+### ROBOTS_BLOCKS_ALL (audit)
+
+robots.txt disallows everything.
+
+Why it matters: Nothing on the site can be indexed while that rule is there.
+
+How to fix it: Remove the blanket `Disallow: /`, or scope it to the paths that should stay private.
+
+### ROBOTS_BLOCKS_ANSWER_BOTS (audit)
+
+robots.txt blocks the crawlers that fetch a page when someone asks an assistant about it.
+
+Why it matters: Blocking the user-triggered fetchers removes the site from AI answers without protecting anything, since the page is still public.
+
+How to fix it: Allow ChatGPT-User, Claude-User, Perplexity-User, OAI-SearchBot and similar; block the training crawlers instead if that is the intent.
+
+### ROBOTS_MISSING (audit)
+
+There is no robots.txt.
+
+Why it matters: Crawlers look for it first; without one you cannot point them at the sitemap or keep a path out.
+
+How to fix it: Publish robots.txt at the root, with an Allow rule and a Sitemap line.
+
+### ROBOTS_MISSING_SITEMAP (build)
+
+robots.txt was built without a Sitemap line.
+
+Why it matters: A crawler has no shortcut to the URL list.
+
+How to fix it: Pass sitemaps, or let buildSeo add the sitemap it generates.
+
+### ROBOTS_NO_AI_GROUPS (build)
+
+robots.txt has no rules for AI crawlers.
+
+Why it matters: The default is to say nothing, which leaves training and answer crawlers on the same footing.
+
+How to fix it: Set `robots.ai` to deny-training, deny-all or an explicit per-crawler map.
+
+### ROBOTS_NO_SITEMAP (audit)
+
+robots.txt does not point at a sitemap.
+
+Why it matters: The Sitemap line is how a crawler finds every URL in one request.
+
+How to fix it: Add `Sitemap: https://yoursite.com/sitemap.xml` to robots.txt.
+
+### ROUTE_URL_INSECURE (build)
+
+A route resolves to http.
+
+Why it matters: The entry will be indexed as an insecure URL.
+
+How to fix it: Use a path, or an https URL.
+
+### ROUTE_URL_INVALID (build)
+
+A route URL cannot be resolved.
+
+Why it matters: The entry is written as typed and will not match the page.
+
+How to fix it: Use a path that starts with / or an absolute URL.
+
+### SITE_NAME_MISSING (build)
+
+site.name is empty.
+
+Why it matters: It is the Organization name, the llms.txt title and the fallback page title.
+
+How to fix it: Set it to the name people know the site by.
+
+### SITE_NOT_HTTPS (audit)
+
+The site answers over plain HTTP.
+
+Why it matters: Browsers mark the page as not secure, and visitors leave.
+
+How to fix it: Serve over HTTPS and redirect http to https with a 301.
+
+### SITE_URL_INSECURE (build)
+
+site.url uses http.
+
+Why it matters: Every canonical, loc and alternate inherits it.
+
+How to fix it: Set site.url to the https origin.
+
+### SITE_URL_NOT_ABSOLUTE (build)
+
+site.url is not an absolute URL.
+
+Why it matters: Nothing can resolve against it.
+
+How to fix it: Use the full origin, e.g. https://yoursite.com.
+
+### SITEMAP_MISSING (audit)
+
+No usable sitemap was found.
+
+Why it matters: A crawler has to guess which URLs matter, and new pages wait longer.
+
+How to fix it: Generate a sitemap and point robots.txt at it.
+
+### SITEMAP_MISSING_DECLARATION (build)
+
+The sitemap is not declared in robots.txt.
+
+Why it matters: The file exists but nothing points at it.
+
+How to fix it: Let buildSeo write the Sitemap line, or add it to robots.sitemaps.
+
+### SITEMAP_MISSING_URLS (audit)
+
+Crawlable pages are missing from the sitemap.
+
+Why it matters: Those pages depend on being found through links alone, which is slower and less certain.
+
+How to fix it: Add every page you want indexed to the sitemap, or drop the ones you do not.
+
+### SITEMAP_NOINDEX (audit)
+
+A page in the sitemap is marked noindex.
+
+Why it matters: The sitemap asks crawlers to keep the URL and the page asks them to drop it. Both signals are spent and they cancel out.
+
+How to fix it: Remove the noindex if the page should rank, or take the URL out of the sitemap if it should not.
+
+### SITEMAP_RELATIVE_LOC (build)
+
+A sitemap loc is not absolute.
+
+Why it matters: Crawlers ignore it.
+
+How to fix it: Set site.url so every loc resolves, or pass absolute URLs.
+
+### SITEMAP_TOO_LARGE (build)
+
+The sitemap has more than 50,000 URLs.
+
+Why it matters: The protocol caps a single file at 50,000 URLs and 50 MB.
+
+How to fix it: Let buildSitemapFiles split it into an index, which it does automatically.
+
+### THIN_CONTENT (audit)
+
+The page has very little visible text.
+
+Why it matters: There is not enough for a search engine to decide what the page is for.
+
+How to fix it: Add the text a person would need: what it is, who it is for, what it costs, what happens next.
+
+### TITLE_MISSING (audit)
+
+The page has no title.
+
+Why it matters: The title is the link text in results; without it a search engine invents one.
+
+How to fix it: Write a title that says what the page is, in about 50 to 60 characters.
+
+### TITLE_TOO_LONG (audit)
+
+The title is longer than results show.
+
+Why it matters: The end is cut, so the words that distinguish the page disappear.
+
+How to fix it: Trim to about 60 characters and put the distinguishing words first.
+
+### TITLE_TOO_SHORT (audit)
+
+The title is very short.
+
+Why it matters: A short title usually misses the words people search for.
+
+How to fix it: Use the space: what the page is, and who it is for.
+
+### TWITTER_CARD_MISSING (audit)
+
+There is no twitter:card tag.
+
+Why it matters: X falls back to Open Graph, but the card type decides the layout.
+
+How to fix it: Add `twitter:card` (summary_large_image for most pages) and `twitter:image`.
+
+### VIEWPORT_MISSING (audit)
+
+There is no viewport meta tag.
+
+Why it matters: A phone renders the page at desktop width and shrinks it, which counts against the page.
+
+How to fix it: Add `<meta name="viewport" content="width=device-width, initial-scale=1">`.

@@ -257,6 +257,8 @@ Pick one way to serve the sitemap. `app/sitemap.ts` and `app/sitemap.xml/route.t
 
 For per-page metadata, call `nextMetadata({ ...seoConfig, page: { url: '/pricing', title: 'Pricing' } })` from that page's `generateMetadata`.
 
+The config is typed, and `nextMetadata` returns a `NextMetadata` shaped for Next's own `Metadata`, so the type check Next already runs covers the SEO config too: `next build` fails on a misspelled option, a missing `site.url` or a handler given the wrong shape, before anything reaches the deploy. To run that check on its own, without a build, use `npx tsc --noEmit`; keep the config in a `.ts` file that the tsconfig includes, and the check covers the sitemap, robots and llms.txt handlers with it.
+
 ### Vite
 
 ```ts
@@ -363,7 +365,32 @@ Write the four files from a build script with `generateSeo` from `seoforge/node`
 
 ### Anywhere else
 
-`buildSeo` is pure. In an edge function, a Cloudflare Worker, a CLI or a test, call it and return the strings. `createSeoHandlers` from `seoforge/http` covers anything that turns a `Request` into a `Response`.
+`buildSeo` is pure. In an edge function, a Cloudflare Worker, a CLI or a test, call it and return the strings. `createSeoHandlers` from `seoforge/http` covers anything that turns a `Request` into a `Response`, which is most runtimes now: it wraps the four files in handlers you route to, and builds the artifacts once per config object instead of once per request.
+
+```ts
+// A Worker, a Bun server, a Deno deploy, or a Lambda behind a router:
+// one table that serves everything seoforge generates.
+import { createSeoHandlers } from 'seoforge/http';
+import { seoConfig } from './seo.config.js';
+
+const seo = createSeoHandlers(seoConfig);
+const files: Record<string, () => Response> = {
+  '/sitemap.xml': seo.sitemap,
+  '/robots.txt': seo.robots,
+  '/llms.txt': seo.llmsTxt,
+  '/llms-full.txt': seo.llmsFullTxt,
+};
+
+export default {
+  fetch(request: Request): Response {
+    const handler = files[new URL(request.url).pathname];
+    if (handler) return handler();
+    return new Response('Not found', { status: 404 });
+  },
+};
+```
+
+Each handler already sets the content type and a cache header, so the table above is the whole integration: no framework, no build step, no files to write.
 
 ## What the output looks like
 
@@ -809,6 +836,8 @@ The report has `site`, `stats`, `pages`, `siteIssues`, `issues` (both levels mer
 
 A page that is deliberately noindex is reported once, as information, and left out of the sitemap, duplicate-title, duplicate-description and content checks: it is not competing for a ranking, so its length and its absence from the sitemap are not findings.
 
+A development origin is judged differently, on purpose. Audit `http://localhost:3000`, `127.0.0.1`, a private address or a `.local` name and the canonical, hreflang, JSON-LD and sitemap checks compare the path and the query instead of the whole URL, and the missing certificate is not scored: a Next.js dev server whose canonicals name the production domain is doing exactly the right thing, and marking it down makes the score useless at the one moment you want to read it. `report.notes` carries one line saying what was relaxed and why, and the same line appears in the text, Markdown and HTML reports. Nothing is relaxed on a production origin: a canonical that points somewhere else is still a finding there, a sitemap that leaves pages out is still a finding, and a public site served over plain HTTP still gets `SITE_NOT_HTTPS`.
+
 ### What it checks
 
 | Area | Points | What it looks at |
@@ -1156,6 +1185,46 @@ There is no font file and no image library: the type is a stroke font built into
 ```ts
 head.tags.push(...ogImageTags('https://harborlane.example/og/home.png', { alt: 'Harbor Lane Coffee' }));
 ```
+
+A site with a thousand pages does not want a thousand PNGs in the repository. Draw the card when it is asked for, and cache it: this is a Next.js route, and any runtime that turns a `Request` into a `Response` works the same way.
+
+```ts
+// app/og/route.ts
+import { ogImagePng } from 'seoforge';
+
+export async function GET(request: Request) {
+  const { searchParams } = new URL(request.url);
+  const png = await ogImagePng({
+    title: searchParams.get('title') ?? 'Harbor Lane Coffee',
+    description: searchParams.get('description') ?? undefined,
+    site: 'Harbor Lane Coffee',
+    domain: 'harborlane.example',
+  });
+
+  return new Response(png, {
+    headers: { 'content-type': 'image/png', 'cache-control': 'public, max-age=31536000, immutable' },
+  });
+}
+```
+
+Point a page at its card with `images` on the route, and every tag that reads the image follows from that one entry: `og:image`, `og:image:width`, `og:image:height`, `og:image:alt`, `twitter:image`, `twitter:image:alt`, and, through `nextMetadata`, Next's own `openGraph.images`.
+
+```ts
+{
+  url: '/p/ethiopia-chelbesa-250',
+  title: 'Ethiopia Chelbesa 250g',
+  images: [
+    {
+      url: '/og?title=Ethiopia%20Chelbesa%20250g',
+      width: 1200,
+      height: 630,
+      alt: 'A bag of Ethiopia Chelbesa beside a cup of coffee',
+    },
+  ],
+}
+```
+
+A page with no `images` falls back to `site.image`. A site with neither is what the two image checks are for: `OG_IMAGE_MISSING` comes from `validateSeo` during the build, and `OG_INCOMPLETE` from the audit.
 
 ## Design notes
 

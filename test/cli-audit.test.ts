@@ -353,6 +353,31 @@ describe('baseline, badge and regression flags', () => {
     expect(strict.err.join('\n')).toContain('error(s) found');
   });
 
+  it('exits 0 on the same flag when nothing is at error level', async () => {
+    const clean = (async (input: RequestInfo | URL) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      const path = new URL(url).pathname;
+      if (path === '/robots.txt') return new Response('User-agent: *\nAllow: /\nSitemap: https://clean.example/sitemap.xml\n', { status: 200 });
+      if (path === '/sitemap.xml') return new Response('<urlset><url><loc>https://clean.example/</loc></url></urlset>', { status: 200 });
+      if (path === '/llms.txt') return new Response('# Clean\n\n> A clean site.\n', { status: 200 });
+      return new Response(
+        `<!doctype html><html lang="en"><head><title>A page title that is long enough</title>` +
+          `<meta name="description" content="A description that is long enough to be useful and under the limit." />` +
+          `<meta name="viewport" content="width=device-width, initial-scale=1" />` +
+          `<meta property="og:title" content="Clean" /><meta property="og:image" content="https://clean.example/og.png" />` +
+          `<meta name="twitter:card" content="summary_large_image" />` +
+          `<link rel="canonical" href="https://clean.example/" />` +
+          `<script type="application/ld+json">{"@type":"Article"}</script></head>` +
+          `<body><main><h1>Clean</h1><p>${'Words that say what the page is for and who it is for. '.repeat(20)}</p></main></body></html>`,
+        { status: 200, headers: { 'content-type': 'text/html' } },
+      );
+    }) as unknown as typeof fetch;
+
+    const io = collector();
+    expect(await runCli(['audit', 'https://clean.example/', '--fail-on-errors', '--quiet'], io, { fetch: clean })).toBe(0);
+    expect(io.err.join('\n')).toBe('');
+  });
+
   it('stops when the baseline cannot be read', async () => {
     const dir = await tempDir();
     const io = collector();

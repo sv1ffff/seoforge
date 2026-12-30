@@ -39,6 +39,20 @@ export interface AuditIssue {
   count: number;
 }
 
+/** How the audited origin is judged. */
+export interface OriginProfile {
+  /**
+   * production: the real, public, https origin.
+   * local: loopback, a private address or a reserved name, so a dev server.
+   * http: plain HTTP on a public host.
+   */
+  kind: 'production' | 'local' | 'http';
+  /** Absolute URLs are compared on the path and query, not the origin. */
+  pathOnly: boolean;
+  /** What was relaxed and why, in one sentence for the report. */
+  note?: string;
+}
+
 export interface PageAudit {
   url: string;
   finalUrl: string;
@@ -160,6 +174,8 @@ export interface AuditReport {
   /** Every issue, page and site level, merged by code. */
   issues: AuditIssue[];
   score: AuditScore;
+  /** What the run could not judge as written, such as a dev-server origin. */
+  notes?: string[];
   robots?: RobotsReport;
   sitemap?: SitemapReport;
   llms?: LlmsReport;
